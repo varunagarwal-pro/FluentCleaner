@@ -280,6 +280,18 @@
                                 <TextBlock Text="Share Selection" FontSize="12" />
                             </StackPanel>
                         </Button>
+
+                        <Button Command="{x:Bind ViewModel.CompactSqliteCommand}"
+                                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                                Style="{StaticResource DarkSecondaryButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Height="30"
+                                ToolTipService.ToolTip="VACUUM idle browser and IDE SQLite databases to reclaim space">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE770;" FontSize="12" />
+                                <TextBlock Text="Compact SQLite DBs" FontSize="12" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Grid>
