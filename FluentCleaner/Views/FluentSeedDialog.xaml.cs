@@ -122,20 +122,20 @@ public sealed partial class FluentSeedDialog : ContentDialog
 
     private async void PasteBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        var text = PasteBox.Text;
-        _match = null;
-        IsPrimaryButtonEnabled = false;
-
-        if (string.IsNullOrWhiteSpace(text)) { PasteResult.IsOpen = false; return; }
-
-        if (FluentSeed.TryParse(text) is not { } code)
-        {
-            ShowResult(InfoBarSeverity.Error, ResourceService.Get("SC_Invalid"), "");
-            return;
-        }
-
         try
         {
+            var text = PasteBox.Text;
+            _match = null;
+            IsPrimaryButtonEnabled = false;
+
+            if (string.IsNullOrWhiteSpace(text)) { PasteResult.IsOpen = false; return; }
+
+            if (FluentSeed.TryParse(text) is not { } code)
+            {
+                ShowResult(InfoBarSeverity.Error, ResourceService.Get("SC_Invalid"), "");
+                return;
+            }
+
             var catalogue = await _catalogue;
             if (PasteBox.Text != text) return;   // typed on while the catalogue loaded
 

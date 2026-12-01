@@ -17,9 +17,16 @@ public sealed partial class TerminalPage : Page
 
         Loaded += async (_, _) =>
         {
-            if (_initialized) return;
-            _initialized = true;
-            await ViewModel.InitAsync();
+            try
+            {
+                if (_initialized) return;
+                _initialized = true;
+                await ViewModel.InitAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"TerminalPage.Loaded failed: {ex.Message}");
+            }
         };
     }
 
