@@ -179,7 +179,7 @@ public class AuditRemediationTests
                 Section=Dangerous Firefox
                 DetectFile=%AppData%\Mozilla\Firefox
                 Default=True
-                FileKey1=%AppData%\Mozilla\Firefox\Profiles\*|sessionstore.jsonlz4
+                FileKey1=%AppData%\Mozilla\Firefox\Profiles\*|*.tmp
 
                 [Mozilla Firefox Cache *]
                 LangSecRef=3026

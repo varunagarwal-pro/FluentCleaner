@@ -2,7 +2,7 @@ namespace FluentCleaner.Services;
 
 /// <summary>
 /// Minimal xUnit test shim for WinUI ResourceLoader-backed ResourceService
-/// so WinUI-free services (CleaningService, FileLocksmithService, CookieService) can be tested directly.
+/// so WinUI-free services can be tested directly.
 /// </summary>
 public static class ResourceService
 {
