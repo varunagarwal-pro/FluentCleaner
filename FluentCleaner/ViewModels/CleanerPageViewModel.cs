@@ -691,33 +691,8 @@ public partial class CleanerPageViewModel : ObservableObject
         await RunPostCleanTasksAsync();
     }
 
-    private static async Task RunPostCleanTasksAsync()
-    {
-        if (!AppSettings.Instance.PostCleanEnabled) return;
-
-        var lines = AppSettings.Instance.PostCleanCommands
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        if (lines.Length == 0) return;
-
-        foreach (var line in lines)
-        {
-            try
-            {
-                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName        = "cmd.exe",
-                    Arguments       = $"/c {line}",
-                    UseShellExecute = false,
-                    CreateNoWindow  = true
-                });
-
-                if (process is not null)
-                    await process.WaitForExitAsync();
-            }
-            catch { }
-        }
-    }
+    private static Task RunPostCleanTasksAsync() =>
+        PostCleanService.RunTasksAsync(TimeSpan.FromSeconds(30));
 
     private bool CanClean() => !IsBusy && Categories.Count > 0;
 
