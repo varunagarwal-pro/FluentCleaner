@@ -71,4 +71,45 @@ public class UpstreamWinsysTests
         Assert.Equal(AppContext.BaseDirectory, AppPaths.DataDir);
         Assert.Equal(Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"), AppPaths.Writable("Winapp2.ini"));
     }
+
+    [Fact]
+    public void WinSysCleaner_InitializeSignatures_UseRefFlags()
+    {
+        var init1 = typeof(IEmptyVolumeCache).GetMethod("Initialize");
+        var init2 = typeof(IEmptyVolumeCache2).GetMethod("Initialize");
+        var initEx = typeof(IEmptyVolumeCache2).GetMethod("InitializeEx");
+        Assert.NotNull(init1);
+        Assert.NotNull(init2);
+        Assert.NotNull(initEx);
+
+        var p1 = init1!.GetParameters()[^1];
+        var p2 = init2!.GetParameters()[^1];
+        var pEx = initEx!.GetParameters()[^1];
+        Assert.True(p1.ParameterType.IsByRef && !p1.IsOut, "IEmptyVolumeCache.Initialize flags must be ref uint");
+        Assert.True(p2.ParameterType.IsByRef && !p2.IsOut, "IEmptyVolumeCache2.Initialize flags must be ref uint");
+        Assert.True(pEx.ParameterType.IsByRef && !pEx.IsOut, "IEmptyVolumeCache2.InitializeEx flags must be ref uint");
+    }
+
+    [Fact]
+    public void AppSettings_ResolveDatabasePaths_IncludesWinsysIniWhenPresent()
+    {
+        var winsysDest = Path.Combine(AppContext.BaseDirectory, "Winsys.ini");
+        var created = false;
+        try
+        {
+            if (!File.Exists(winsysDest))
+            {
+                File.WriteAllText(winsysDest, "[Test *]\nDetect=HKLM\\Software\nVolumeCache=Test\n");
+                created = true;
+            }
+
+            var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
+            Assert.Contains(paths, p => Path.GetFileName(p).Equals("Winsys.ini", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            if (created && File.Exists(winsysDest))
+                File.Delete(winsysDest);
+        }
+    }
 }

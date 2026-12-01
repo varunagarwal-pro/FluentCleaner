@@ -930,7 +930,7 @@ public partial class CleanerPageViewModel : ObservableObject
 
     private static string ResolveMacroGroup(string categoryName) => NormalizeMacroLookupKey(categoryName) switch
     {
-        "Windows" or "Microsoft Store" => "Windows",
+        "Windows" or "Microsoft Store" or "Storage (by Windows)" => "Windows",
         "Google Chrome" or "Microsoft Edge" or "Firefox" or "Opera" or "Opera GX"
             or "Brave" or "Vivaldi" or "Arc Browser" or "Safari" or "Internet"
             or "Avast Secure Browser" or "AVG Secure Browser"

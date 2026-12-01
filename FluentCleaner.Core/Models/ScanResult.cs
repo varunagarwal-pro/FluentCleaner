@@ -11,6 +11,7 @@ public class ScanResult
     public List<RegistryItemToDelete> RegistryToDelete { get; set; } = new(); // Registry keys/values collected during analysis that are safe to delete.
     public long TotalBytes { get; set; }                                    // Sum of deletable file sizes at scan time, updated incrementally as files are found.
     public long LockedBytes { get; set; }                                   // Sum of locked file sizes discovered during Analyze.
+    public bool IsVirtualComHandler { get; set; }                           // True for WinSysCleaner VolumeCaches COM handlers (not filesystem paths).
     public string FormattedSize => FormatBytes(TotalBytes);                 // Just the human-readable size string (e.g. "1.2 MB") derived from TotalBytes.
 
     public static string FormatBytes(long bytes)

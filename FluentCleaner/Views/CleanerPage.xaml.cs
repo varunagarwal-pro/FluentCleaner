@@ -304,8 +304,9 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
     private void DetailList_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is not DetailLine { IsHeader: false } line) return;
+        if (ViewModel.SelectedResultLine?.Result?.IsVirtualComHandler == true) return;
         var path = line.Text;
-        if (string.IsNullOrWhiteSpace(path) || path.StartsWith("HK", StringComparison.OrdinalIgnoreCase)) return;
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith("HK", StringComparison.OrdinalIgnoreCase) || !System.IO.Path.IsPathRooted(path)) return;
 
         using var _ = System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
     }
@@ -324,7 +325,8 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private void ExcludeFilePath(string path)
     {
-        if (string.IsNullOrWhiteSpace(path) || path.StartsWith("HK", StringComparison.OrdinalIgnoreCase)) return;
+        if (ViewModel.SelectedResultLine?.Result?.IsVirtualComHandler == true) return;
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith("HK", StringComparison.OrdinalIgnoreCase) || !System.IO.Path.IsPathRooted(path)) return;
 
         var dir = System.IO.Path.GetDirectoryName(path);
         var file = System.IO.Path.GetFileName(path);
@@ -335,8 +337,9 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private void ExcludeFolder_Click(object sender, RoutedEventArgs e)
     {
+        if (ViewModel.SelectedResultLine?.Result?.IsVirtualComHandler == true) return;
         if (sender is not MenuFlyoutItem { Tag: string path } || string.IsNullOrWhiteSpace(path)) return;
-        if (path.StartsWith("HK", StringComparison.OrdinalIgnoreCase)) return;
+        if (path.StartsWith("HK", StringComparison.OrdinalIgnoreCase) || !System.IO.Path.IsPathRooted(path)) return;
 
         var dir = System.IO.Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(dir)) return;
