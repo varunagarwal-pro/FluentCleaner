@@ -21,9 +21,13 @@ public sealed partial class AppsPage : Page, ISearchablePage, IPageActions, IRef
 
         Loaded += async (_, _) =>
         {
-            if (_scanned) return;
-            _scanned = true;
-            await ViewModel.ScanAsync();
+            try
+            {
+                if (_scanned) return;
+                _scanned = true;
+                await ViewModel.ScanAsync();
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
     }
 
@@ -101,8 +105,12 @@ public sealed partial class AppsPage : Page, ISearchablePage, IPageActions, IRef
         // same confirm as the button
         _removeItem.Click += async (_, _) =>
         {
-            if (_menuRow is not { } row || !row.CanRemove) return;
-            if (await ConfirmAsync([row.Name])) await ViewModel.RemoveOneAsync(row);
+            try
+            {
+                if (_menuRow is not { } row || !row.CanRemove) return;
+                if (await ConfirmAsync([row.Name])) await ViewModel.RemoveOneAsync(row);
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
 
         var copy = new MenuFlyoutItem { Text = ResourceService.Get("MenuCopyAppId/Text") };

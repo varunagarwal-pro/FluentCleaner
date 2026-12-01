@@ -65,32 +65,38 @@ internal static class ProgramService
     public static async Task<bool> RemoveAsync(InstalledApp app)
     {
         if (!app.CanRemove) throw new InvalidOperationException(Loc.Get("Apps_Protected"));
-        foreach (var (file, arguments) in Silent(app))
+        foreach (var (file, argString, argList) in Silent(app))
         {
-            try { await Start(file, arguments, 300000); }
+            if (string.IsNullOrWhiteSpace(file)) continue;
+            try { await Start(file, argString, argList, 300000); }
             catch (System.ComponentModel.Win32Exception) { continue; } //Try the next uninstaller.
             if (Gone(app)) return true;
         }
         // 4. normal uninstaller with window — parse exe directly, no shell injection via cmd.exe
         var (exe4, args4) = UninstallCommandParser.TryParseCommand(app.Uninstall);
-        await Start(exe4, args4, 0);
+        if (string.IsNullOrWhiteSpace(exe4)) return false;
+        await Start(exe4, args4, null, 0);
         return Gone(app);
     }
 
     //silent uninstall options, only the ones this program has
-    private static IEnumerable<(string File, string Arguments)> Silent(InstalledApp app)
+    private static IEnumerable<(string File, string? ArgString, string[]? ArgList)> Silent(InstalledApp app)
     {
         if (app.QuietUninstall.Length > 0)          // 1. QuietUninstallString — parse directly, no cmd shell
         {
             var (qExe, qArgs) = UninstallCommandParser.TryParseCommand(app.QuietUninstall);
-            yield return (qExe, qArgs);
+            if (!string.IsNullOrWhiteSpace(qExe))
+                yield return (qExe, qArgs, null);
         }
-        if (Product(app.Uninstall) is string code)  // 2. msi (real msiexec command, not just a guid)
-            yield return ("msiexec.exe", "/x" + code + " /qn /norestart");
-        //winget by display name;unknown or ambiguous name = it refuses, next step
+        if (Product(app.Uninstall) is string code)  // 2. msi (qualified System32 msiexec.exe)
+        {
+            var msiexec = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "msiexec.exe");
+            yield return (msiexec, null, ["/x" + code, "/qn", "/norestart"]);
+        }
+        //winget by display name via ArgumentList (no quote-escape injection)
         if (Winget() is string winget)              // 3. winget, if installed
-            yield return (winget, "uninstall --name \"" + app.Name.Replace("\"", "") + "\" --exact"
-                + " --silent --disable-interactivity --accept-source-agreements --nowarn");
+            yield return (winget, null, ["uninstall", "--name", app.Name, "--exact",
+                "--silent", "--disable-interactivity", "--accept-source-agreements", "--nowarn"]);
     }
 
     //msi product code from the uninstall command.
@@ -111,12 +117,20 @@ internal static class ProgramService
     }
 
     //silent = timeout, with window = no timeout (user clicks through it)
-    private static async Task Start(string file, string arguments, int timeout)
+    private static async Task Start(string file, string? argString, string[]? argList, int timeout)
     {
-        var info = new ProcessStartInfo(file, arguments) { UseShellExecute = false, CreateNoWindow = true };
+        var info = new ProcessStartInfo(file) { UseShellExecute = false, CreateNoWindow = true };
+        if (argList is not null)
+        {
+            foreach (var a in argList) info.ArgumentList.Add(a);
+        }
+        else if (!string.IsNullOrEmpty(argString))
+        {
+            info.Arguments = argString;
+        }
         using var process = Process.Start(info) ?? throw new InvalidOperationException(Loc.Get("Apps_Failed"));
         if (timeout == 0) { await Task.Run(() => process.WaitForExit()); return; }
-        if (!await Task.Run(() => process.WaitForExit(timeout))) { try { process.Kill(); } catch { } }
+        if (!await Task.Run(() => process.WaitForExit(timeout))) { try { process.Kill(entireProcessTree: true); } catch { } }
     }
 
     //gone from the uninstall keys? exit codes of uninstallers can't be trusted
