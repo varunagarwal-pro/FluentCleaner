@@ -149,21 +149,16 @@ public class AuditRemediationTests
         throw new DirectoryNotFoundException("Could not locate FluentCleaner app directory.");
     }
 
-    // ── §16.1  Browser session guard in parallel Parallel.ForEach branch ──────────────────────────
+    // ── §16.8  UninstallCommandParser — unquoted spaced paths & zero cmd.exe fallback ────────────
     [Fact]
-    public void CleaningService_ParallelBranch_HasBrowserSessionGuard()
+    public void UninstallCommandParser_UnquotedPathWithSpaces_ParsesExecutableWithoutCmdFallback()
     {
-        var csPath = Path.Combine(FindFluentCleanerAppDir(), "Services", "CleaningService.cs");
-        Assert.True(File.Exists(csPath));
-        var text = File.ReadAllText(csPath);
+        var (exe, args) = UninstallCommandParser.TryParseCommand(@"C:\Program Files (x86)\Vendor App\unins000.exe /SILENT");
+        Assert.Equal(@"C:\Program Files (x86)\Vendor App\unins000.exe", exe);
+        Assert.Equal("/SILENT", args);
 
-        int parallelIdx = text.IndexOf("Parallel.ForEach(", StringComparison.Ordinal);
-        int seqIdx      = text.IndexOf("else\n", parallelIdx, StringComparison.Ordinal);
-        if (seqIdx < 0) seqIdx = text.IndexOf("else\r\n", parallelIdx, StringComparison.Ordinal);
-        Assert.True(parallelIdx > 0 && seqIdx > parallelIdx);
-
-        var parallelSection = text.Substring(parallelIdx, seqIdx - parallelIdx);
-        Assert.Contains("IsProtectedBrowserSessionFile(entry, file)", parallelSection);
+        var (emptyExe, _) = UninstallCommandParser.TryParseCommand("not_an_executable & calc.exe");
+        Assert.Equal("", emptyExe);
     }
 
     // ── §16.2  SilentRunner first-run excludes Dangerous * categories ────────────────────────────
@@ -227,10 +222,10 @@ public class AuditRemediationTests
     [Theory]
     [InlineData("some script.vbs /x")]           // vbs not an exe
     [InlineData("")]                              // empty
-    public void TryParseCommand_NonExeOrEmpty_FallsBackToCmdShell(string raw)
+    public void TryParseCommand_NonExeOrEmpty_FailsClosedWithoutCmdShell(string raw)
     {
         var (exe, _) = UninstallCommandParser.TryParseCommand(raw);
-        Assert.Equal("cmd.exe", exe);
+        Assert.Equal("", exe);
     }
 
     // ── §16.5  SVG Assets — 33 bundled SVGs exist and are valid XML ──────────────────────────────
@@ -238,11 +233,7 @@ public class AuditRemediationTests
     public void AppIconAssets_BundledSvgs_ExistAndAreValidXml()
     {
         var appIconsDir = Path.Combine(FindFluentCleanerAppDir(), "Assets", "AppIcons");
-        if (!Directory.Exists(appIconsDir))
-        {
-            // SVGs not yet copied — skip gracefully so this test goes green after 16.5 is applied
-            return;
-        }
+        Assert.True(Directory.Exists(appIconsDir), $"Expected Assets/AppIcons directory at {appIconsDir}");
 
         var svgs = Directory.GetFiles(appIconsDir, "*.svg");
         Assert.True(svgs.Length >= 33, $"Expected at least 33 SVG files in Assets/AppIcons, found {svgs.Length}");

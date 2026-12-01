@@ -24,13 +24,16 @@ internal static class WindowsActions
     {
         try
         {
-            var session = Process.GetCurrentProcess().SessionId;
-            foreach (var process in Process.GetProcessesByName("explorer")
-                         .Where(process => process.SessionId == session))
+            using var current = Process.GetCurrentProcess();
+            var session = current.SessionId;
+            foreach (var process in Process.GetProcessesByName("explorer"))
             {
-                process.Kill();
-                process.WaitForExit(3000);
-                process.Dispose();
+                using (process)
+                {
+                    if (process.SessionId != session) continue;
+                    process.Kill();
+                    process.WaitForExit(3000);
+                }
             }
             Thread.Sleep(400);
             var running = Process.GetProcessesByName("explorer");

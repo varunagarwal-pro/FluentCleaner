@@ -24,9 +24,13 @@ public sealed partial class TweaksPage : Page, ISearchablePage, IPageActions, IR
         // scan once on first load, not again when the tab comes back
         Loaded += async (_, _) =>
         {
-            if (_scanned) return;
-            _scanned = true;
-            await ViewModel.ScanAsync();
+            try
+            {
+                if (_scanned) return;
+                _scanned = true;
+                await ViewModel.ScanAsync();
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
     }
 
@@ -59,7 +63,11 @@ public sealed partial class TweaksPage : Page, ISearchablePage, IPageActions, IR
         _applyItem = new MenuFlyoutItem();
         _applyItem.Click += async (_, _) =>
         {
-            if (_menuRow is { } row) await ViewModel.ApplyOneAsync(row);
+            try
+            {
+                if (_menuRow is { } row) await ViewModel.ApplyOneAsync(row);
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
 
         var copy = new MenuFlyoutItem { Text = ResourceService.Get("MenuCopyRegPath/Text") };

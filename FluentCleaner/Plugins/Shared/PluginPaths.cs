@@ -27,6 +27,6 @@ internal static class PluginPaths
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.Copy(shipped, path);
         }
-        System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
+        using var _ = System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
     }
 }
