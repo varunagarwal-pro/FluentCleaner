@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -152,12 +154,15 @@ public class AppSettings
         return AppPaths.Resolve("Winapp2.ini");
     }
 
-    public void Save()
+    public void Save() => SaveTo(SettingsFile);
+
+    public void SaveTo(string path)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
-            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(this, SettingsJson.Default.AppSettings));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var copy = CloneWithTransformedKeys(this, ProtectSecret);
+            File.WriteAllText(path, JsonSerializer.Serialize(copy, SettingsJson.Default.AppSettings));
         }
         catch { }
     }
@@ -171,6 +176,9 @@ public class AppSettings
             if (!File.Exists(path)) return new();
             var s = JsonSerializer.Deserialize(File.ReadAllText(path), SettingsJson.Default.AppSettings) ?? new();
             s.CustomWinapp2Path = NormalizePath(s.CustomWinapp2Path);
+            s.GroqApiKey = UnprotectSecret(s.GroqApiKey);
+            s.OpenAiApiKey = UnprotectSecret(s.OpenAiApiKey);
+            s.AnthropicApiKey = UnprotectSecret(s.AnthropicApiKey);
             return s;
         }
         catch { return new(); }
@@ -206,16 +214,117 @@ public class AppSettings
         }
     }
 
-    public static void ExportTo(string path)
-        => File.WriteAllText(path, JsonSerializer.Serialize(Instance, SettingsJson.Default.AppSettings));
+    public static void ExportTo(string path) => ExportTo(Instance, path);
+
+    public static void ExportTo(AppSettings source, string path)
+    {
+        var sanitized = CloneWithTransformedKeys(source, _ => null);
+        sanitized.PostCleanEnabled = false;
+        sanitized.PostCleanCommands = "";
+        File.WriteAllText(path, JsonSerializer.Serialize(sanitized, SettingsJson.Default.AppSettings));
+    }
 
     public static void ImportFrom(string path)
+    {
+        Instance = ParseImportedFile(path);
+        Instance.Save();
+    }
+
+    public static AppSettings ParseImportedFile(string path)
     {
         var json = File.ReadAllText(path);
         var s = JsonSerializer.Deserialize(json, SettingsJson.Default.AppSettings) ?? new();
         s.CustomWinapp2Path = NormalizePath(s.CustomWinapp2Path);
-        Instance = s;
-        Instance.Save();
+        // Never silently import arbitrary cmd.exe /c post-clean commands from external JSON files.
+        s.PostCleanEnabled = false;
+        s.PostCleanCommands = "";
+        s.GroqApiKey = UnprotectSecret(s.GroqApiKey);
+        s.OpenAiApiKey = UnprotectSecret(s.OpenAiApiKey);
+        s.AnthropicApiKey = UnprotectSecret(s.AnthropicApiKey);
+        return s;
+    }
+
+    private static AppSettings CloneWithTransformedKeys(AppSettings src, Func<string?, string?> transformKey)
+    {
+        var json = JsonSerializer.Serialize(src, SettingsJson.Default.AppSettings);
+        var clone = JsonSerializer.Deserialize(json, SettingsJson.Default.AppSettings) ?? new();
+        clone.GroqApiKey = transformKey(src.GroqApiKey);
+        clone.OpenAiApiKey = transformKey(src.OpenAiApiKey);
+        clone.AnthropicApiKey = transformKey(src.AnthropicApiKey);
+        return clone;
+    }
+
+    private const string DpapiPrefix = "dpapi:";
+
+    private static string? ProtectSecret(string? plain)
+    {
+        if (string.IsNullOrWhiteSpace(plain)) return plain;
+        if (plain.StartsWith(DpapiPrefix, StringComparison.Ordinal)) return plain;
+        try
+        {
+            var bytes = Encoding.UTF8.GetBytes(plain);
+            var protectedBytes = DpapiProtect(bytes, protect: true);
+            return protectedBytes is null ? plain : DpapiPrefix + Convert.ToBase64String(protectedBytes);
+        }
+        catch { return plain; }
+    }
+
+    private static string? UnprotectSecret(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !value.StartsWith(DpapiPrefix, StringComparison.Ordinal))
+            return value;
+        try
+        {
+            var cipher = Convert.FromBase64String(value[DpapiPrefix.Length..]);
+            var plainBytes = DpapiProtect(cipher, protect: false);
+            return plainBytes is null ? null : Encoding.UTF8.GetString(plainBytes);
+        }
+        catch { return null; }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DataBlob
+    {
+        public int cbData;
+        public IntPtr pbData;
+    }
+
+    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool CryptProtectData(
+        ref DataBlob pDataIn, string? szDataDescr, IntPtr pOptionalEntropy,
+        IntPtr pvReserved, IntPtr pPromptStruct, int dwFlags, out DataBlob pDataOut);
+
+    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool CryptUnprotectData(
+        ref DataBlob pDataIn, IntPtr ppszDataDescr, IntPtr pOptionalEntropy,
+        IntPtr pvReserved, IntPtr pPromptStruct, int dwFlags, out DataBlob pDataOut);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr LocalFree(IntPtr hMem);
+
+    private static byte[]? DpapiProtect(byte[] input, bool protect)
+    {
+        if (input.Length == 0) return input;
+        var inHandle = GCHandle.Alloc(input, GCHandleType.Pinned);
+        var inBlob = new DataBlob { cbData = input.Length, pbData = inHandle.AddrOfPinnedObject() };
+        var outBlob = new DataBlob();
+        try
+        {
+            const int CRYPTPROTECT_UI_FORBIDDEN = 0x1;
+            bool ok = protect
+                ? CryptProtectData(ref inBlob, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, CRYPTPROTECT_UI_FORBIDDEN, out outBlob)
+                : CryptUnprotectData(ref inBlob, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, CRYPTPROTECT_UI_FORBIDDEN, out outBlob);
+            if (!ok || outBlob.pbData == IntPtr.Zero || outBlob.cbData <= 0)
+                return null;
+            var result = new byte[outBlob.cbData];
+            Marshal.Copy(outBlob.pbData, result, 0, outBlob.cbData);
+            return result;
+        }
+        finally
+        {
+            inHandle.Free();
+            if (outBlob.pbData != IntPtr.Zero) LocalFree(outBlob.pbData);
+        }
     }
 
     private static string? NormalizePath(string? path)

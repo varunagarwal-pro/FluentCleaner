@@ -90,4 +90,44 @@ public sealed class AppSettingsPortableTests : IDisposable
         Assert.Equal("de-DE", reloaded.Language);
         Assert.Equal(["mail.google.com"], reloaded.CookieDomainsToKeep);
     }
+
+    [Fact]
+    public void ExportTo_StripsAiApiKeys()
+    {
+        var exportFile = Path.Combine(_root, "export.json");
+        var source = new AppSettings
+        {
+            GroqApiKey = "gsk_test_secret",
+            OpenAiApiKey = "sk-test-secret",
+            AnthropicApiKey = "sk-ant-secret"
+        };
+        AppSettings.ExportTo(source, exportFile);
+        var raw = File.ReadAllText(exportFile);
+        Assert.DoesNotContain("gsk_test_secret", raw);
+        Assert.DoesNotContain("sk-test-secret", raw);
+        Assert.DoesNotContain("sk-ant-secret", raw);
+    }
+
+    [Fact]
+    public void ImportFrom_SanitizesPostCleanCommands()
+    {
+        var importFile = Path.Combine(_root, "untrusted_import.json");
+        File.WriteAllText(importFile, """{"PostCleanEnabled":true,"PostCleanCommands":"calc.exe"}""");
+        var imported = AppSettings.ParseImportedFile(importFile);
+        Assert.False(imported.PostCleanEnabled);
+        Assert.True(string.IsNullOrEmpty(imported.PostCleanCommands));
+    }
+
+    [Fact]
+    public void SaveAndLoadFrom_ProtectsApiKeysWithDpapi()
+    {
+        var s = new AppSettings { GroqApiKey = "gsk_dpapi_secret" };
+        s.SaveTo(_roamingPath);
+        var raw = File.ReadAllText(_roamingPath);
+        Assert.DoesNotContain("gsk_dpapi_secret", raw);
+        Assert.Contains("dpapi:", raw);
+
+        var loaded = AppSettings.LoadFrom(_roamingPath);
+        Assert.Equal("gsk_dpapi_secret", loaded.GroqApiKey);
+    }
 }
