@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
@@ -15,8 +15,8 @@
     <WindowsPackageType>None</WindowsPackageType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyVersion>26.12.03</AssemblyVersion>
-    <FileVersion>26.12.03</FileVersion>
+    <AssemblyVersion>26.12.04</AssemblyVersion>
+    <FileVersion>26.12.04</FileVersion>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -93,9 +93,15 @@
     <Compile Include="..\FluentCleaner.Core\Services\CustomEntryService.cs" Link="Services\CustomEntryService.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\DetectionService.cs" Link="Services\DetectionService.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\PathExpander.cs" Link="Services\PathExpander.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\ProcessDetectionService.cs" Link="Services\ProcessDetectionService.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\RegistryHelpers.cs" Link="Services\RegistryHelpers.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\Winapp2Parser.cs" Link="Services\Winapp2Parser.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\WinSysCleaner.cs" Link="Services\WinSysCleaner.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\WinSqlite.cs" Link="Services\WinSqlite.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorTargets.cs" Link="Services\SqliteCompactorTargets.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorService.cs" Link="Services\SqliteCompactorService.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\UninstallCommandParser.cs" Link="Services\UninstallCommandParser.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\LockedFileFilter.cs" Link="Services\LockedFileFilter.cs" />
   </ItemGroup>
 
   <!-- Localization: every Strings/{lang}/Resources.resw is compiled into the .pri for       -->
@@ -129,10 +135,22 @@
     <Content Include="Assets\AppIconAlt.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="Assets\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\AppIcons\*.svg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\Winapp2.ini">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="..\Winsys.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\Winsys2.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="WindowsSystemRules.ini">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
