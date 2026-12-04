@@ -38,3 +38,21 @@ Row rules:
 | 13 | `a4972d4` | Add Store and ZIP CTA to /switch page | PORT | DONE | `7fc35d3` | docs/switch.html | has:docs/switch.html::9N7FRSWZ400T | docs/UPSTREAM_DIVERGENCE_MAP.md |
 | 14 | `1d3349b` | Add Microsoft Store listing link to README.md | PORT | DONE | `7fc35d3` | README.md | has:README.md::9N7FRSWZ400T | docs/UPSTREAM_DIVERGENCE_MAP.md |
 | 15 | `f24804f` | Merge builtbybel:main into upstream-mirror | PORT | DONE | `7fc35d3` | README.md | has:README.md::9N7FRSWZ400T | docs/UPSTREAM_DIVERGENCE_MAP.md |
+| 16 | `669069a` | Spanish localization update for FluentCleaner 26.12.02 | PORT | PLANNED | - | FluentCleaner/Strings/es-ES/Resources.resw | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 17 | `fdee45c` | Fix typo in Spanish exclusions description | PORT | PLANNED | - | FluentCleaner/Strings/es-ES/Resources.resw | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 18 | `7cd469d` | Merge PR #271 Spanish translation for 26.12.02 | PORT | PLANNED | - | FluentCleaner/Strings/es-ES/Resources.resw | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 19 | `45b1b5e` | Simplify README download section | PORT | PLANNED | - | README.md | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 20 | `f42c978` | Update README NativeAOT download size (6 MB) | PORT | PLANNED | - | README.md | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 21 | `9a0045d` | Spanish localization update for Classic 1.21.302 | PORT | PLANNED | - | FluentCleaner.Classic/Localization/es.json | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 22 | `773cf44` | Empty Spanish Classic 1.21.302 commit | NOT_APPLICABLE | PLANNED | - | - | absent:773cf44_empty | docs/UPSTREAM_SYNC_LEDGER.md |
+| 23 | `e9ddad0` | Document the four rule databases in README | PORT | PLANNED | - | README.md | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 24 | `c37ebf6` | Merge main into Spanish-Translation-FCClassic.1.21.302 | PORT | PLANNED | - | README.md | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 25 | `db2099e` | Update Lithuanian translation (Classic and Modern) | PORT | PLANNED | - | FluentCleaner.Classic/Localization/lt.json, FluentCleaner/Strings/lt-LT/Resources.resw | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 26 | `ce35a68` | Merge PR #283 Lithuanian translation | PORT | PLANNED | - | FluentCleaner.Classic/Localization/lt.json, FluentCleaner/Strings/lt-LT/Resources.resw | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 27 | `9c77509` | Merge PR #282 Spanish Classic 1.21.302 | PORT | PLANNED | - | FluentCleaner.Classic/Localization/es.json | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 28 | `85ed8a4` | Release 26.12.04 / Classic 1.22.312: Store Update Cleanup guard, DetectionService, UpdateNotice | REIMPLEMENT | PLANNED | - | FluentCleaner.Core/Services/DetectionService.cs, FluentCleaner.Core/Services/WinSysCleaner.cs, FluentCleaner/FluentCleaner.csproj, FluentCleaner/Package.appxmanifest, FluentCleaner/Services/AppSettings.cs, FluentCleaner/ViewModels/CleanerPageViewModel.cs, FluentCleaner/Views/CleanerPage.xaml, README.md, Winapp2.ini, version.txt | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 29 | `7fc5e37` | Update docs/tweets.json and docs/versions.json for 26.12.04 | PORT | PLANNED | - | docs/tweets.json, docs/versions.json | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 30 | `07711c9` | Sync Indonesian Classic localization for v1.22.312 | PORT | PLANNED | - | FluentCleaner.Classic/Localization/id.json | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 31 | `b2b2d4a` | Sync README_ID.md with latest README.md | PORT | PLANNED | - | README_ID.md | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 32 | `03bde41` | Merge PR #288 README_ID.md sync | PORT | PLANNED | - | README_ID.md | pending | docs/UPSTREAM_SYNC_LEDGER.md |
+| 33 | `f667ab8` | Merge PR #287 Indonesian Classic 1.22.312 | PORT | PLANNED | - | FluentCleaner.Classic/Localization/id.json | pending | docs/UPSTREAM_SYNC_LEDGER.md |
