@@ -115,6 +115,7 @@ public static partial class WinSysCleaner
         long result = 0;
         Exception? error = null;
         var thread = new Thread(() => { try { result = work(); } catch (Exception e) { error = e; } });
+        thread.IsBackground = true;
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
