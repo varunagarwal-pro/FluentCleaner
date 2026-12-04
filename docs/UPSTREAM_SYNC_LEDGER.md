@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `f24804f`
+Last synced upstream SHA: `f667ab8`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
