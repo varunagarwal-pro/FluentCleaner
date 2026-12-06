@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `f667ab8`
+Last synced upstream SHA: `1802daf`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -56,3 +56,16 @@ Row rules:
 | 31 | `b2b2d4a` | Sync README_ID.md with latest README.md | PORT | DONE | `16bb1b0` | README_ID.md | has:README_ID.md::9N7FRSWZ400T | docs/UPSTREAM_SYNC_LEDGER.md |
 | 32 | `03bde41` | Merge PR #288 README_ID.md sync | PORT | DONE | `16bb1b0` | README_ID.md | has:README_ID.md::9N7FRSWZ400T | docs/UPSTREAM_SYNC_LEDGER.md |
 | 33 | `f667ab8` | Merge PR #287 Indonesian Classic 1.22.312 | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/id.json | has:FluentCleaner.Classic/Localization/id.json::1.22.312 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 34 | `425b429` | Indonesian Modern WinUI and Tweaks localization for v26.12.02 | PORT | DONE | `78c7b88` | FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini, FluentCleaner/Strings/id-ID/Resources.resw | has:FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini::Bersihkan | docs/UPSTREAM_SYNC_LEDGER.md |
+| 35 | `5d6f354` | Merge PR #286 Indonesian Modern v26.12.02 | PORT | DONE | `78c7b88` | FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini, FluentCleaner/Strings/id-ID/Resources.resw | has:FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini::Bersihkan | docs/UPSTREAM_SYNC_LEDGER.md |
+| 36 | `2563811` | New white-weasel Banner.png and README update | PORT | DONE | `78c7b88` | FluentCleaner/Assets/Banner.png, README.md | has:README.md::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 37 | `4ed59b7` | Update README Banner.png with ermine icons | PORT | DONE | `78c7b88` | FluentCleaner/Assets/Banner.png | has:README.md::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 38 | `4fe0f4c` | Website and app ermine icons, remove AppIconAlt and Store assets | PORT | DONE | `78c7b88` | FluentCleaner/Assets/AppIcon.ico, FluentCleaner/Assets/AppIcon.png, docs/assets/ermine.svg, docs/index.html, docs/privacy.html, docs/seed.html, docs/versions.json | has:docs/assets/ermine.svg::viewBox | docs/UPSTREAM_SYNC_LEDGER.md |
+| 39 | `4412280` | Delete unused docs/assets/fluentcleaner.png | PORT | DONE | `78c7b88` | docs/assets/fluentcleaner.png | absent:fluentcleaner.png | docs/UPSTREAM_SYNC_LEDGER.md |
+| 40 | `2891828` | Update docs/switch.html | PORT | DONE | `78c7b88` | docs/switch.html | has:docs/switch.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 41 | `4768820` | Add press kit with logos, icons, screenshots, and README links | PORT | DONE | `78c7b88` | docs/press/README.md, docs/index.html, README.md | has:docs/press/README.md::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 42 | `5822c65` | Remove unused GitHub workflows upstream (kept build.yml for FluentCleaner.Tests) | NOT_APPLICABLE | DONE | - | .github/workflows/build.yml | has:.github/workflows/build.yml::FluentCleaner.Tests | docs/UPSTREAM_SYNC_LEDGER.md |
+| 43 | `5af0c93` | Update release.ps1 to preserve whatsNew box in versions.json | PORT | DONE | `78c7b88` | tools/release.ps1 | has:tools/release.ps1::whatsNew | docs/UPSTREAM_SYNC_LEDGER.md |
+| 44 | `54a1aae` | Winapp2.ini Dropbox rule and two typos fixed | PORT | DONE | `78c7b88` | Winapp2.ini | has:Winapp2.ini::CrashReports | docs/UPSTREAM_SYNC_LEDGER.md |
+| 45 | `6229bf4` | Add Store build, asset, and test scripts to tools | PORT | DONE | `78c7b88` | tools/build-store.ps1, tools/make-store-assets.ps1, tools/test-store.ps1 | has:tools/build-store.ps1::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 46 | `1802daf` | Add codename Weasel for 26.12.06 in README.md | PORT | DONE | `78c7b88` | README.md | has:README.md::Weasel | docs/UPSTREAM_SYNC_LEDGER.md |
