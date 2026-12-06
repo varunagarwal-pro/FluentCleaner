@@ -42,19 +42,26 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         UpdateStatusBar();
         Loaded += async (_, _) =>
         {
-            if (Application.Current is App app && app.MainWindow is { } mainWin)
+            try
             {
-                mainWin.Activated -= MainWindow_Activated;
-                mainWin.Activated += MainWindow_Activated;
+                if (Application.Current is App app && app.MainWindow is { } mainWin)
+                {
+                    mainWin.Activated -= MainWindow_Activated;
+                    mainWin.Activated += MainWindow_Activated;
+                }
+
+                if (_loaded) return;
+                _loaded = true;
+
+                AppSettings.Reload();
+                var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
+                if (paths.Count == 0) paths.Add(System.IO.Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"));
+                await ViewModel.LoadWinapp2Async(paths);
             }
-
-            if (_loaded) return;
-            _loaded = true;
-
-            AppSettings.Reload();
-            var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
-            if (paths.Count == 0) paths.Add(System.IO.Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"));
-            await ViewModel.LoadWinapp2Async(paths);
+            catch (Exception ex)
+            {
+                ViewModel.StatusText = $"Load failed: {ex.Message}";
+            }
         };
 
         ActualThemeChanged += (_, _) => UpdateDonutChart();
@@ -70,6 +77,8 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
         Unloaded += (_, _) =>
         {
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            ViewModel.Categories.CollectionChanged -= OnCategoriesChanged;
             if (Application.Current is App app && app.MainWindow is { } mainWin)
                 mainWin.Activated -= MainWindow_Activated;
         };
@@ -196,7 +205,11 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     // --- Status bar ----------------------------------------------------------
 
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => UpdateStatusBar();
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ViewModel.CatalogueCount) or nameof(ViewModel.SelectedCountSummary))
+            UpdateStatusBar();
+    }
 
     private void OnCategoriesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => UpdateStatusBar();
 
@@ -204,6 +217,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private void UpdateStatusBar()
     {
+        if (ViewModel.IsBusy || ViewModel.ResultLines.Count > 0) return;
         var entries = ViewModel.Categories.SelectMany(c => c.Entries).ToList();
         var total    = entries.Count;
         var selected = entries.Count(e => e.IsSelected);
@@ -364,8 +378,12 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private async void DetailExplain_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedEntryVm is { } vm)
-            await ShowAiExplanationAsync(vm);
+        try
+        {
+            if (ViewModel.SelectedEntryVm is { } vm)
+                await ShowAiExplanationAsync(vm);
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     private void DetailRuleLab_Click(object sender, RoutedEventArgs e)
@@ -376,36 +394,52 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private async void DetailClean_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedEntryVm is not { } vm) return;
-        if (!await CheckRunningBrowsersAsync([vm])) return;
-        if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForEntry(vm))) return;
+        try
+        {
+            if (ViewModel.SelectedEntryVm is not { } vm) return;
+            if (!await CheckRunningBrowsersAsync([vm])) return;
+            if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForEntry(vm))) return;
 
-        await ViewModel.CleanSingleEntryAsync(vm);
+            await ViewModel.CleanSingleEntryAsync(vm);
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     // --- Entry & Category Flyout Handlers -------------------------------------
 
     private async void EntryAnalyze_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { Tag: CleanerEntryViewModel vm })
-            await ViewModel.AnalyzeSingleEntryAsync(vm);
+        try
+        {
+            if (sender is MenuFlyoutItem { Tag: CleanerEntryViewModel vm })
+                await ViewModel.AnalyzeSingleEntryAsync(vm);
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     private async void EntryClean_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { Tag: CleanerEntryViewModel vm })
+        try
         {
-            if (!await CheckRunningBrowsersAsync([vm])) return;
-            if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForEntry(vm))) return;
+            if (sender is MenuFlyoutItem { Tag: CleanerEntryViewModel vm })
+            {
+                if (!await CheckRunningBrowsersAsync([vm])) return;
+                if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForEntry(vm))) return;
 
-            await ViewModel.CleanSingleEntryAsync(vm);
+                await ViewModel.CleanSingleEntryAsync(vm);
+            }
         }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     private async void EntryExplain_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { Tag: CleanerEntryViewModel vm })
-            await ShowAiExplanationAsync(vm);
+        try
+        {
+            if (sender is MenuFlyoutItem { Tag: CleanerEntryViewModel vm })
+                await ShowAiExplanationAsync(vm);
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     private async Task ShowAiExplanationAsync(CleanerEntryViewModel vm)
@@ -440,56 +474,59 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private async void CatAnalyze_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { Tag: CleanerCategoryViewModel vm })
-            await ViewModel.AnalyzeCategoryAsync(vm);
+        try
+        {
+            if (sender is MenuFlyoutItem { Tag: CleanerCategoryViewModel vm })
+                await ViewModel.AnalyzeCategoryAsync(vm);
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     private async void CatClean_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { Tag: CleanerCategoryViewModel vm })
+        try
         {
-            var selected = vm.Entries.Where(e => e.IsSelected).ToList();
-            if (!await CheckRunningBrowsersAsync(selected)) return;
-            if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForCategory(vm))) return;
+            if (sender is MenuFlyoutItem { Tag: CleanerCategoryViewModel vm })
+            {
+                var selected = vm.Entries.Where(e => e.IsSelected).ToList();
+                if (!await CheckRunningBrowsersAsync(selected)) return;
+                if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForCategory(vm))) return;
 
-            await ViewModel.CleanCategoryAsync(vm);
+                await ViewModel.CleanCategoryAsync(vm);
+            }
         }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     private async void RunCleaner_Click(object sender, RoutedEventArgs e)
     {
-        if (!ViewModel.RunCleanerCommand.CanExecute(null))
-            return;
+        try
+        {
+            if (!ViewModel.RunCleanerCommand.CanExecute(null))
+                return;
 
-        if (!await CheckRunningBrowsersAsync()) return;
-        if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForSelectedEntries()))
-            return;
+            if (!await CheckRunningBrowsersAsync()) return;
+            if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForSelectedEntries()))
+                return;
 
-        await ((IAsyncRelayCommand)ViewModel.RunCleanerCommand).ExecuteAsync(null);
+            await ((IAsyncRelayCommand)ViewModel.RunCleanerCommand).ExecuteAsync(null);
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     // --- Safety Dialogs -------------------------------------------------------
 
-    private static readonly (string Process, string DisplayName, int[] LangSecRefs)[] KnownBrowsers =
-    [
-        ("chrome",  "Google Chrome",    [3029]),
-        ("firefox", "Mozilla Firefox",  [3026]),
-        ("msedge",  "Microsoft Edge",   [3006]),
-        ("opera",   "Opera",            [3027, 3035]),
-        ("brave",   "Brave",            [3034]),
-        ("vivaldi", "Vivaldi",          [3033]),
-    ];
-
     private async Task<bool> CheckRunningBrowsersAsync(IEnumerable<CleanerEntryViewModel>? selectedEntries = null)
     {
-        var selectedCodes = (selectedEntries ?? ViewModel.Categories.SelectMany(c => c.Entries).Where(e => e.IsSelected))
-            .Select(e => e.Entry.LangSecRef ?? -1)
-            .ToHashSet();
+        var active = (selectedEntries ?? ViewModel.Categories.SelectMany(c => c.Entries).Where(e => e.IsSelected)).ToList();
+        if (active.Count == 0)
+            return true;
 
-        var running = KnownBrowsers
-            .Where(b => b.LangSecRefs.Any(selectedCodes.Contains))
-            .Where(b => System.Diagnostics.Process.GetProcessesByName(b.Process).Length > 0)
-            .Select(b => b.DisplayName)
+        var snapshot = await ProcessDetectionService.GetRunningProcessesAsync(forceRefresh: true);
+        var running = active
+            .Select(e => ProcessDetectionService.IsProcessRunning(e.Entry, out var procName, snapshot) ? procName : null)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         if (running.Count == 0)
