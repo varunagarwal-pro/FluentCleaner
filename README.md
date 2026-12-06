@@ -9,10 +9,11 @@
 ---
 
 # FluentCleaner
+*a.k.a. the Weasel* 🐾
 ### modern, transparent, no spyware, no scareware, no dark patterns, no upsell garbage, no fake registry magic
 
 
-<img width="1536" height="1024" alt="FluentCleaner" src="FluentCleaner/Assets/Banner.png" />
+<img width="1600" height="900" alt="FluentCleaner, Classic and Modern, with the new ermine icon" src="FluentCleaner/Assets/Banner.png" />
 
 
 _i built my own take on a cleaner, inspired by the old CCleaner from back in the 2006 days, just adapted to how things should work today. modern (built with WinUI 3), minimal and focused on actually cleaning what matters (without all the usual nonsense)_
@@ -397,4 +398,8 @@ fewer features. honest features.
 </details>
 
 </details>
+
+---
+
+📰 writing about FluentCleaner? logos, icons, screenshots and a short text are in the [press kit](docs/press).
 
