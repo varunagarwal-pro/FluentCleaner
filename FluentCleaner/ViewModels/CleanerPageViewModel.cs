@@ -473,28 +473,33 @@ public partial class CleanerPageViewModel : ObservableObject
         _lastPaths = [.. filePaths];
         IsBusy     = true;
         StatusText = ResourceService.Get("St_ParsingDatabases");
+        try
+        {
+            var allEntries = new List<CleanerEntry>();
+            foreach (var path in filePaths)
+                allEntries.AddRange(await _parser.ParseFileAsync(path));
 
-        var allEntries = new List<CleanerEntry>();
-        foreach (var path in filePaths)
-            allEntries.AddRange(await _parser.ParseFileAsync(path));
+            allEntries = allEntries.DistinctBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            TotalDatabaseRules = allEntries.Count;
+            CatalogueCount     = allEntries.Count;
 
-        allEntries = allEntries.DistinctBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        TotalDatabaseRules = allEntries.Count;
-        CatalogueCount     = allEntries.Count;
+            _loadedEntries = await Task.Run(() => allEntries.Where(_detection.IsInstalled).ToList());
 
-        _loadedEntries = await Task.Run(() => allEntries.Where(_detection.IsInstalled).ToList());
+            _loadedEntries.RemoveAll(e => e.IsCustom);
+            _loadedEntries.AddRange(await _customService.LoadEnabledEntriesAsync());
+            TotalInstalledRules = _loadedEntries.Count;
 
-        _loadedEntries.RemoveAll(e => e.IsCustom);
-        _loadedEntries.AddRange(await _customService.LoadEnabledEntriesAsync());
-        TotalInstalledRules = _loadedEntries.Count;
+            RebuildVisibleCategories();
+            RefreshFooterMetadata();
+            RefreshSystemDriveInfo();
 
-        RebuildVisibleCategories();
-        RefreshFooterMetadata();
-        RefreshSystemDriveInfo();
-
-        StatusText = ResourceService.Fmt("St_AnalysisReady", _loadedEntries.Count, allEntries.Count);
-        RefreshCategoryState();
-        IsBusy = false;
+            StatusText = ResourceService.Fmt("St_AnalysisReady", _loadedEntries.Count, allEntries.Count);
+            RefreshCategoryState();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     public async Task RefreshCustomEntriesAsync()
@@ -691,33 +696,8 @@ public partial class CleanerPageViewModel : ObservableObject
         await RunPostCleanTasksAsync();
     }
 
-    private static async Task RunPostCleanTasksAsync()
-    {
-        if (!AppSettings.Instance.PostCleanEnabled) return;
-
-        var lines = AppSettings.Instance.PostCleanCommands
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        if (lines.Length == 0) return;
-
-        foreach (var line in lines)
-        {
-            try
-            {
-                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName        = "cmd.exe",
-                    Arguments       = $"/c {line}",
-                    UseShellExecute = false,
-                    CreateNoWindow  = true
-                });
-
-                if (process is not null)
-                    await process.WaitForExitAsync();
-            }
-            catch { }
-        }
-    }
+    private static Task RunPostCleanTasksAsync() =>
+        PostCleanService.RunTasksAsync(TimeSpan.FromSeconds(30));
 
     private bool CanClean() => !IsBusy && Categories.Count > 0;
 
@@ -880,27 +860,62 @@ public partial class CleanerPageViewModel : ObservableObject
         IsBusy             = true;
         SelectedResultLine = null;
         StatusText         = ResourceService.Fmt("St_CategoryCleaning", categoryVm.Name);
-        var progress       = new Progress<string>(msg => StatusText = msg);
+        try
+        {
+            var progress = new Progress<string>(msg => StatusText = msg);
 
-        var selected = categoryVm.Entries.Where(e => e.IsSelected).ToList();
-        var missing  = selected.Where(vm => !_lastScan.Any(r => r.Entry == vm.Entry)).Select(vm => vm.Entry).ToList();
-        if (missing.Count > 0)
-            await AnalyzeEntriesParallelAsync(missing, new ThrottledProgress(progress), keepDetailSelection: false, CancellationToken.None);
+            var selected = categoryVm.Entries.Where(e => e.IsSelected).ToList();
+            var missing  = selected.Where(vm => !_lastScan.Any(r => r.Entry == vm.Entry)).Select(vm => vm.Entry).ToList();
+            if (missing.Count > 0)
+                await AnalyzeEntriesParallelAsync(missing, new ThrottledProgress(progress), keepDetailSelection: false, CancellationToken.None);
 
-        LastLockedFiles.Clear();
-        HasLockedFiles = false;
-        var results               = _lastScan.Where(r => selected.Any(vm => vm.Entry == r.Entry)).ToList();
-        var (removed, freedBytes) = await CleanResultsWithBreakdownAsync(results, [], LastLockedFiles, progress);
-        HasLockedFiles            = LastLockedFiles.Count > 0;
-        if (HasLockedFiles)
-            UnlockFilesLabel      = $"Unlock Files ({LastLockedFiles.Count:N0} · {ScanResult.FormatBytes(LastLockedFiles.Sum(f => f.SizeBytes))})";
+            LastLockedFiles.Clear();
+            HasLockedFiles = false;
+            var results               = _lastScan.Where(r => selected.Any(vm => vm.Entry == r.Entry)).ToList();
+            var (removed, freedBytes) = await CleanResultsWithBreakdownAsync(results, [], LastLockedFiles, progress);
+            HasLockedFiles            = LastLockedFiles.Count > 0;
+            if (HasLockedFiles)
+                UnlockFilesLabel      = $"Unlock Files ({LastLockedFiles.Count:N0} · {ScanResult.FormatBytes(LastLockedFiles.Sum(f => f.SizeBytes))})";
 
-        UpdateTotalsFromLastScan();
-        RefreshAllCategoryAndMacroStats();
-        RefreshSystemDriveInfo();
-        StatusText = ResourceService.Fmt("St_CategoryCleanDone", categoryVm.Name, removed, ScanResult.FormatBytes(freedBytes));
-        ShowBanner(InfoBarSeverity.Success, categoryVm.Name, $"Cleaned {removed:N0} items · Freed {ScanResult.FormatBytes(freedBytes)}.");
-        IsBusy     = false;
+            UpdateTotalsFromLastScan();
+            RefreshAllCategoryAndMacroStats();
+            RefreshSystemDriveInfo();
+            StatusText = ResourceService.Fmt("St_CategoryCleanDone", categoryVm.Name, removed, ScanResult.FormatBytes(freedBytes));
+            ShowBanner(InfoBarSeverity.Success, categoryVm.Name, $"Cleaned {removed:N0} items · Freed {ScanResult.FormatBytes(freedBytes)}.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsNotBusy))]
+    private async Task CompactSqliteAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        StatusText = "Scanning SQLite databases...";
+        try
+        {
+            var targets = await Task.Run(SqliteCompactorTargets.DiscoverExistingDatabases);
+            if (targets.Count == 0)
+            {
+                StatusText = "No SQLite databases found.";
+                return;
+            }
+
+            var progress = new Progress<CompactionProgress>(p =>
+                StatusText = $"Compacting {p.CompletedCount}/{p.TotalCount}: {Path.GetFileName(p.CurrentDatabase)}");
+            var summary = await new SqliteCompactorService().CompactAllAsync(targets, progress);
+            RefreshSystemDriveInfo();
+            StatusText = $"SQLite Compactor: {summary.SucceededCount}/{summary.TotalDatabases} compacted · Reclaimed {ScanResult.FormatBytes(summary.TotalReclaimedBytes)}";
+            ShowBanner(InfoBarSeverity.Success, "SQLite Compactor",
+                $"Compacted {summary.SucceededCount}/{summary.TotalDatabases} DBs · Reclaimed {ScanResult.FormatBytes(summary.TotalReclaimedBytes)} ({summary.FailedOrLockedCount} locked/skipped).");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     // --- Warnings -----------------------------------------------------------
@@ -930,7 +945,7 @@ public partial class CleanerPageViewModel : ObservableObject
 
     private static string ResolveMacroGroup(string categoryName) => NormalizeMacroLookupKey(categoryName) switch
     {
-        "Windows" or "Microsoft Store" => "Windows",
+        "Windows" or "Microsoft Store" or "Storage (by Windows)" => "Windows",
         "Google Chrome" or "Microsoft Edge" or "Firefox" or "Opera" or "Opera GX"
             or "Brave" or "Vivaldi" or "Arc Browser" or "Safari" or "Internet"
             or "Avast Secure Browser" or "AVG Secure Browser"
@@ -978,9 +993,9 @@ public partial class CleanerPageViewModel : ObservableObject
 
             foreach (var entry in cat.Entries)
             {
-                entry.IsSelected = hasSafeDefaults && !allSafeAlreadySelected
-                    ? entry.Entry.Default
-                    : true;
+                entry.IsSelected = hasSafeDefaults
+                    ? (allSafeAlreadySelected ? false : entry.Entry.Default)
+                    : false;
             }
         }
         else
@@ -1125,6 +1140,7 @@ public partial class CleanerPageViewModel : ObservableObject
 
                 entryVm.PropertyChanged += (_, e) =>
                 {
+                    if (_suppressSave) return;
                     if (e.PropertyName == nameof(CleanerEntryViewModel.IsSelected))
                     {
                         SaveSelection(entryVm);
@@ -1251,6 +1267,16 @@ public partial class CleanerPageViewModel : ObservableObject
 
     private HashSet<string> GetEffectiveSelectedNames()
     {
+        bool isFiltered = !string.IsNullOrWhiteSpace(SearchText) ||
+                          !string.Equals(FilterMode, "All", StringComparison.OrdinalIgnoreCase);
+        if (isFiltered)
+        {
+            return Categories.SelectMany(c => c.Entries)
+                .Where(e => e.IsSelected)
+                .Select(e => e.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
         var selected = AppSettings.Instance.HasSavedCleanerSelection
             ? AppSettings.Instance.SelectedEntries.ToHashSet(StringComparer.OrdinalIgnoreCase)
             : _loadedEntries.Where(e => e.Default && !IsDangerousName(e)).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -1413,41 +1439,6 @@ public partial class CleanerPageViewModel : ObservableObject
         return (count, bytes);
     }
 
-    private async Task<(int count, long bytes)> CleanResultsAsync(List<ScanResult> results, IProgress<string> progress, CancellationToken token = default)
-    {
-        if (results.Count == 0) return (0, 0);
-
-        int  count = 0;
-        long bytes = 0;
-        int  done  = 0;
-        int  total = results.Count;
-        var  throttled = new ThrottledProgress(progress);
-
-        using var throttle = new SemaphoreSlim(MaxScanConcurrency);
-        var tasks = results.Select(async result =>
-        {
-            await throttle.WaitAsync(token);
-            (int c, long b) outcome;
-            try
-            {
-                outcome = await _cleaner.CleanAsync(result, throttled, token);
-            }
-            finally
-            {
-                throttle.Release();
-            }
-
-            count += outcome.c;
-            bytes += outcome.b;
-            ScanProgress = total > 0 ? ++done * 100.0 / total : 100;
-            RemoveScanResult(result);
-            UpdateEntrySize(result.Entry, 0, "");
-        });
-
-        await Task.WhenAll(tasks);
-        return (count, bytes);
-    }
-
     private sealed class ThrottledProgress(IProgress<string> inner, int intervalMs = 50) : IProgress<string>
     {
         private long _lastReportTick;
@@ -1567,7 +1558,7 @@ public partial class CleanerPageViewModel : ObservableObject
         RefreshAllCategoryAndMacroStats();
         SyncScanTimeLockedFiles(showBanner: false);
         RunCleanerCommand.NotifyCanExecuteChanged();
-        OnPropertyChanged(nameof(CanClean));
+        OnPropertyChanged(nameof(CanRunCleaner));
         if (_lastScan.Count == 0)
             StatusText = ResourceService.Get("St_Ready");
     }
