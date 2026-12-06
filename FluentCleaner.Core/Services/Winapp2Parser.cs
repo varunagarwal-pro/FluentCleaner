@@ -83,6 +83,17 @@ public class Winapp2Parser
         }
 
         if (current is not null && IsValid(current)) { current.RawText = raw.ToString().TrimEnd(); entries.Add(current); }
+
+        foreach (var entry in entries)
+        {
+            if (entry.Default && IsSessionBreakingBrowserRule(entry))
+            {
+                entry.Default = false;
+                if (string.IsNullOrWhiteSpace(entry.Warning))
+                    entry.Warning = "May reset browser sync, site logins, certificates, or extension storage.";
+            }
+        }
+
         return entries;
     }
 
@@ -93,33 +104,54 @@ public class Winapp2Parser
 
     // Returns true when this entry may delete browser session data: sync tokens, logins, certificates,
     // extension storage, service workers, or quota manager databases.
-    // Winapp2.ini marks several of these Default=True but cleaning them would silently destroy:
-    //   - saved passwords and form data (key4.db, logins.json)
-    //   - site TLS certificates and HSTS state (cert9.db, SiteSecurityServiceState.*)
-    //   - browser sync authentication (Sync Data, Storage Quota Manager)
-    //   - installed PWA manifests and their local storage (Progressive Web Apps)
-    // We override Default to false here so the entry appears in the list but is never pre-ticked.
-    private static readonly HashSet<int> SessionRefs = [3006, 3026, 3027, 3028, 3029, 3030, 3033, 3034];
-
-    internal static bool IsSessionBreakingBrowserRule(CleanerEntry entry)
+    public static bool IsSessionBreakingBrowserRule(CleanerEntry entry)
     {
-        bool isBrowserEntry =
-            ContainsCI(entry.Name, "Firefox")  || ContainsCI(entry.Name, "Edge")   ||
-            ContainsCI(entry.Name, "Chrome")   || ContainsCI(entry.Name, "Brave")  ||
-            ContainsCI(entry.Name, "Opera")    || ContainsCI(entry.Name, "Vivaldi") ||
-            (entry.LangSecRef.HasValue && SessionRefs.Contains(entry.LangSecRef.Value));
+        if (!string.IsNullOrWhiteSpace(entry.Warning))
+            return true;
 
-        if (!isBrowserEntry) return false;
+        bool nameMatchesSession =
+            ContainsCI(entry.Name, "Sync Data")                   ||
+            ContainsCI(entry.Name, "Synced Tabs")                 ||
+            ContainsCI(entry.Name, "Storage Quota Manager")       ||
+            ContainsCI(entry.Name, "Privacy Sandbox")             ||
+            ContainsCI(entry.Name, "Website Permissions")         ||
+            ContainsCI(entry.Name, "Progressive Web Apps")        ||
+            ContainsCI(entry.Name, "Security & Threat Detection") ||
+            ContainsCI(entry.Name, "Web Browsing History")        ||
+            ContainsCI(entry.Name, "Web Browsing Cookies")        ||
+            ContainsCI(entry.Name, "Web Browsing Session")        ||
+            ContainsCI(entry.Name, "Saved Usernames")             ||
+            ContainsCI(entry.Name, "Passwords")                   ||
+            ContainsCI(entry.Name, "Cookies")                     ||
+            ContainsCI(entry.Name, "Web Storage")                 ||
+            ContainsCI(entry.Name, "Local Storage")               ||
+            ContainsCI(entry.Name, "Session Storage")             ||
+            ContainsCI(entry.Name, "IndexedDB")                   ||
+            ContainsCI(entry.Name, "Default App Handlers");
 
-        return ContainsCI(entry.Name, "Sync Data")               ||
-               ContainsCI(entry.Name, "Synced Tabs")             ||
-               ContainsCI(entry.Name, "Storage Quota Manager")   ||
-               ContainsCI(entry.Name, "Privacy Sandbox")         ||
-               ContainsCI(entry.Name, "Website Permissions")     ||
-               ContainsCI(entry.Name, "Progressive Web Apps")    ||
-               ContainsCI(entry.Name, "Security & Threat Detection") ||
-               ContainsCI(entry.Name, "Web Browsing History")    ||
-               ContainsCI(entry.Name, "Default App Handlers");
+        if (nameMatchesSession)
+            return true;
+
+        foreach (var fk in entry.FileKeys)
+        {
+            var combined = $"{fk.Path}|{fk.Pattern}";
+            if (ContainsCI(combined, "Login Data")        ||
+                ContainsCI(combined, "Web Data")          ||
+                ContainsCI(combined, "cookies.sqlite")    ||
+                ContainsCI(combined, "sessionstore")      ||
+                ContainsCI(combined, @"\Network\Cookies") ||
+                ContainsCI(combined, "|Cookies")          ||
+                ContainsCI(combined, @"\Local Storage")   ||
+                ContainsCI(combined, @"\Session Storage") ||
+                ContainsCI(combined, @"\IndexedDB")       ||
+                ContainsCI(combined, @"\storage\default") ||
+                (ContainsCI(combined, "EBWebView") && (ContainsCI(combined, "Cookies") || ContainsCI(combined, "Session") || ContainsCI(combined, "Storage") || ContainsCI(combined, "Login Data") || ContainsCI(combined, "Web Data"))))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool ContainsCI(string source, string value) =>
