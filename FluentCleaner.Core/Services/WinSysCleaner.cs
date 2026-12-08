@@ -135,6 +135,8 @@ public static partial class WinSysCleaner
         var thread = new Thread(() => { try { result = work(); } catch (Exception e) { error = e; } });
         thread.IsBackground = true;
         thread.SetApartmentState(ApartmentState.STA);
+        // background, or closing the window mid scan keeps FCleaner.exe alive until the handler is done (#256)
+        thread.IsBackground = true;
         thread.Start();
         thread.Join();
         if (error is OperationCanceledException cancelled) throw cancelled;

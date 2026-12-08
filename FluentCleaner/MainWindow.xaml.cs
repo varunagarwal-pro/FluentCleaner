@@ -79,6 +79,7 @@ public sealed partial class MainWindow : Window
             Header = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
             IconSource = Icon(kind),
             Tag = frame,
+            IsClosable = kind.PageType != typeof(CleanerPage),   // nobody closes the cleaner, the X was just noise
             MinWidth = 180,
             MaxWidth = 240
         };
