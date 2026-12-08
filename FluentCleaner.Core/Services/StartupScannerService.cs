@@ -52,14 +52,12 @@ public static class StartupScannerService
         ParallelOptions parallel)
     {
         var cuApprovedRun = ReadStartupApprovedMap(RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
-        var cuApprovedRun32 = ReadStartupApprovedMap(RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32");
         var lmApprovedRun = ReadStartupApprovedMap(RegistryHive.LocalMachine, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
         var lmApprovedRun32 = ReadStartupApprovedMap(RegistryHive.LocalMachine, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32");
 
         var specs = new (RegistryHive Hive, RegistryView View, string SubKey, StartupScope Scope, string Arch, Dictionary<string, StartupState>? Approved)[]
         {
             (RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Run", StartupScope.CurrentUser, "x64", cuApprovedRun),
-            (RegistryHive.CurrentUser, RegistryView.Registry32, @"Software\Microsoft\Windows\CurrentVersion\Run", StartupScope.CurrentUser, "x86", cuApprovedRun32),
             (RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\RunOnce", StartupScope.CurrentUser, "x64", null),
             (RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run", StartupScope.CurrentUser, "x64", null),
             (RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\RunServices", StartupScope.CurrentUser, "x64", null),
@@ -85,11 +83,17 @@ public static class StartupScannerService
                 if (key is null) return;
 
                 string hivePrefix = spec.Hive == RegistryHive.CurrentUser ? "HKCU" : "HKLM";
-                string fullLocation = $@"{hivePrefix}\{spec.SubKey}" + (spec.View == RegistryView.Registry32 ? " (32-bit)" : "");
-                string regPath = $@"{hivePrefix}\{spec.SubKey}";
+                bool is32 = spec.View == RegistryView.Registry32;
+                string regSubKey = is32 && spec.Hive == RegistryHive.LocalMachine && spec.SubKey.StartsWith(@"Software\", StringComparison.OrdinalIgnoreCase)
+                    ? @"SOFTWARE\WOW6432Node\" + spec.SubKey.Substring(@"Software\".Length)
+                    : spec.SubKey;
+                string fullLocation = $@"{hivePrefix}\{regSubKey}" + (is32 ? " (32-bit)" : "");
+                string regPath = $@"{hivePrefix}\{regSubKey}";
+                bool canToggle = spec.Approved is not null;
 
                 foreach (var valueName in key.GetValueNames())
                 {
+                    parallel.CancellationToken.ThrowIfCancellationRequested();
                     if (string.IsNullOrWhiteSpace(valueName)) continue;
                     var raw = key.GetValue(valueName)?.ToString();
                     if (string.IsNullOrWhiteSpace(raw)) continue;
@@ -97,8 +101,8 @@ public static class StartupScannerService
                     string id = $"{fullLocation}::{valueName}";
                     if (!seenIds.TryAdd(id, 0)) continue;
 
-                    var state = spec.Approved is not null && spec.Approved.TryGetValue(valueName, out var s)
-                        ? s
+                    var state = spec.Approved is not null && spec.Approved.TryGetValue(valueName, out var st)
+                        ? st
                         : StartupState.Enabled;
 
                     results.Add(BuildEntry(
@@ -111,7 +115,10 @@ public static class StartupScannerService
                         category: StartupCategory.Logon,
                         scope: spec.Scope,
                         arch: spec.Arch,
-                        state: state));
+                        state: state,
+                        registryValueName: valueName,
+                        is32BitView: is32,
+                        canToggle: canToggle));
                 }
             }
             catch { }
@@ -165,7 +172,9 @@ public static class StartupScannerService
                         scope: folder.Scope,
                         arch: "Any",
                         state: state,
-                        detail: folder.Label));
+                        detail: folder.Label,
+                        registryValueName: fileName,
+                        canToggle: true));
                 }
             }
             catch { }
@@ -220,7 +229,9 @@ public static class StartupScannerService
                             Architecture: "Store",
                             State: state,
                             FileExists: true,
-                            Detail: $"State={stateVal?.ToString() ?? "?"}"));
+                            Detail: $"State={stateVal?.ToString() ?? "?"}",
+                            RegistryValueName: taskId,
+                            CanToggle: true));
                     }
                 }
                 catch { }
@@ -274,12 +285,21 @@ public static class StartupScannerService
                 string fullCmd = string.IsNullOrWhiteSpace(args) ? cmd! : $"{cmd} {args}";
 
                 string? enabledStr = root.Element(ns + "Settings")?.Element(ns + "Enabled")?.Value;
-                var state = string.Equals(enabledStr, "false", StringComparison.OrdinalIgnoreCase)
+                bool allTriggersDisabled = triggers.Elements()
+                    .Where(e => e.Name.LocalName is "BootTrigger" or "LogonTrigger" or "SessionStateChangeTrigger")
+                    .All(e => string.Equals(e.Element(ns + "Enabled")?.Value, "false", StringComparison.OrdinalIgnoreCase));
+                var state = string.Equals(enabledStr, "false", StringComparison.OrdinalIgnoreCase) || allTriggersDisabled
                     ? StartupState.Disabled
                     : StartupState.Enabled;
 
                 string? author = root.Element(ns + "RegistrationInfo")?.Element(ns + "Author")?.Value;
                 string? desc = root.Element(ns + "RegistrationInfo")?.Element(ns + "Description")?.Value;
+                string? principalUser = root.Element(ns + "Principals")?.Element(ns + "Principal")?.Element(ns + "UserId")?.Value;
+                var taskScope = !string.IsNullOrWhiteSpace(principalUser) &&
+                                !principalUser.Equals("S-1-5-18", StringComparison.OrdinalIgnoreCase) &&
+                                !principalUser.Contains("SYSTEM", StringComparison.OrdinalIgnoreCase)
+                    ? StartupScope.CurrentUser
+                    : StartupScope.System;
 
                 string relPath = "\\" + file.Substring(tasksDir.Length).TrimStart('\\');
                 string taskName = Path.GetFileName(file);
@@ -292,12 +312,14 @@ public static class StartupScannerService
                     location: $@"Task Scheduler: {relPath}",
                     registryKeyPath: $@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree{relPath}",
                     category: StartupCategory.ScheduledTask,
-                    scope: StartupScope.System,
+                    scope: taskScope,
                     arch: "Any",
                     state: state,
                     publisherOverride: author,
                     descriptionOverride: desc,
-                    detail: string.Join(", ", triggerNames)));
+                    detail: string.Join(", ", triggerNames),
+                    registryValueName: relPath,
+                    canToggle: true));
             }
             catch { }
         });
@@ -371,7 +393,9 @@ public static class StartupScannerService
                         state: StartupState.Enabled,
                         targetOverride: string.IsNullOrWhiteSpace(serviceDll) ? imagePath : serviceDll,
                         descriptionOverride: desc,
-                        detail: startMode));
+                        detail: startMode,
+                        registryValueName: svcName,
+                        canToggle: !isDriver));
                 }
                 catch { }
             });
@@ -471,8 +495,8 @@ public static class StartupScannerService
                     id: $"AppInit::{arch}",
                     name: $"AppInit_DLLs ({arch})",
                     command: dlls!,
-                    location: $@"HKLM\{windowsKey}" + (view == RegistryView.Registry32 ? " (32-bit)" : ""),
-                    registryKeyPath: $@"HKLM\{windowsKey}",
+                    location: view == RegistryView.Registry32 ? $@"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Windows (32-bit)" : $@"HKLM\{windowsKey}",
+                    registryKeyPath: view == RegistryView.Registry32 ? @"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Windows" : $@"HKLM\{windowsKey}",
                     category: StartupCategory.Winlogon,
                     scope: StartupScope.System,
                     arch: arch,
@@ -506,7 +530,7 @@ public static class StartupScannerService
                 using var key = baseKey.OpenSubKey(p.SubKey);
                 if (key is null) return;
 
-                string regPath = $@"HKLM\{p.SubKey}";
+                string regPath = p.View == RegistryView.Registry32 && p.SubKey.StartsWith("SOFTWARE\\", StringComparison.OrdinalIgnoreCase) ? $@"HKLM\SOFTWARE\WOW6432Node\{p.SubKey.Substring("SOFTWARE\\".Length)}" : $@"HKLM\{p.SubKey}";
 
                 if (p.Kind.StartsWith("BHO", StringComparison.Ordinal))
                 {
@@ -737,10 +761,13 @@ public static class StartupScannerService
                     try
                     {
                         using var sub = Registry.LocalMachine.OpenSubKey($@"{asPath}\{comp}");
-                        var stub = sub?.GetValue("StubPath")?.ToString();
-                        if (string.IsNullOrWhiteSpace(stub)) return;
+                        var stub = sub?.GetValue("StubPath")?.ToString()?.Trim();
+                        if (!IsExecutableActiveSetupStub(stub)) return;
 
+                        int? isInstalled = sub?.GetValue("IsInstalled") as int?;
+                        var state = isInstalled == 0 ? StartupState.Disabled : StartupState.Enabled;
                         string label = sub?.GetValue(null)?.ToString() ?? comp;
+                        if (string.IsNullOrWhiteSpace(label)) label = comp;
                         results.Add(BuildEntry(
                             fileCache: fileCache,
                             id: $"ActiveSetup::{comp}",
@@ -751,7 +778,8 @@ public static class StartupScannerService
                             category: StartupCategory.Logon,
                             scope: StartupScope.AllUsers,
                             arch: "x64",
-                            state: StartupState.Enabled));
+                            state: state,
+                            detail: "Active Setup"));
                     }
                     catch { }
                 });
@@ -760,7 +788,163 @@ public static class StartupScannerService
         catch { }
     }
 
+    // --- Status Control (Enable / Disable) ---------------------------------
+
+    public static byte[] EncodeStartupApproved(bool enable, DateTime? timestampUtc = null)
+    {
+        var data = new byte[12];
+        data[0] = enable ? (byte)0x02 : (byte)0x03;
+        if (!enable)
+        {
+            long ft = (timestampUtc ?? DateTime.UtcNow).ToFileTimeUtc();
+            Buffer.BlockCopy(BitConverter.GetBytes(ft), 0, data, 4, 8);
+        }
+        return data;
+    }
+
+    public static StartupToggleResult SetEnabled(StartupEntry entry, bool enable)
+    {
+        if (!entry.CanToggle)
+            return new StartupToggleResult(false, entry.State, $"'{entry.Name}' is a protected OS hook and cannot be toggled directly.");
+
+        try
+        {
+            switch (entry.Category)
+            {
+                case StartupCategory.Logon:
+                {
+                    if (string.IsNullOrWhiteSpace(entry.RegistryValueName))
+                        return new StartupToggleResult(false, entry.State, "Missing registry value name.");
+
+                    var hive = entry.Scope == StartupScope.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine;
+                    string approvedSubKey = entry.Is32BitView
+                        ? @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32"
+                        : @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+                    using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+                    using var key = baseKey.CreateSubKey(approvedSubKey, writable: true);
+                    if (key is null)
+                        return new StartupToggleResult(false, entry.State, $"Unable to open {approvedSubKey} for writing.");
+
+                    key.SetValue(entry.RegistryValueName, EncodeStartupApproved(enable), RegistryValueKind.Binary);
+                    var next = enable ? StartupState.Enabled : StartupState.Disabled;
+                    return new StartupToggleResult(true, next, $"{(enable ? "Enabled" : "Disabled")} '{entry.Name}'. Takes effect on next sign-in.");
+                }
+
+                case StartupCategory.StartupFolder:
+                {
+                    if (string.IsNullOrWhiteSpace(entry.RegistryValueName))
+                        return new StartupToggleResult(false, entry.State, "Missing startup shortcut file name.");
+
+                    var hive = entry.Scope == StartupScope.CurrentUser ? RegistryHive.CurrentUser : RegistryHive.LocalMachine;
+                    const string approvedSubKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+
+                    using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+                    using var key = baseKey.CreateSubKey(approvedSubKey, writable: true);
+                    if (key is null)
+                        return new StartupToggleResult(false, entry.State, $"Unable to open {approvedSubKey} for writing.");
+
+                    key.SetValue(entry.RegistryValueName, EncodeStartupApproved(enable), RegistryValueKind.Binary);
+                    var next = enable ? StartupState.Enabled : StartupState.Disabled;
+                    return new StartupToggleResult(true, next, $"{(enable ? "Enabled" : "Disabled")} '{entry.Name}' in StartupApproved.");
+                }
+
+                case StartupCategory.StoreApp:
+                {
+                    if (string.IsNullOrWhiteSpace(entry.RegistryKeyPath))
+                        return new StartupToggleResult(false, entry.State, "Missing Store App startup registry path.");
+
+                    string subPath = entry.RegistryKeyPath!.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase)
+                        ? entry.RegistryKeyPath.Substring(5)
+                        : entry.RegistryKeyPath;
+
+                    using var key = Registry.CurrentUser.OpenSubKey(subPath, writable: true);
+                    if (key is null)
+                        return new StartupToggleResult(false, entry.State, "Store App startup key not found.");
+
+                    key.SetValue("State", enable ? 2 : 1, RegistryValueKind.DWord);
+                    var next = enable ? StartupState.Enabled : StartupState.Disabled;
+                    return new StartupToggleResult(true, next, $"{(enable ? "Enabled" : "Disabled")} Store app '{entry.Name}'.");
+                }
+
+                case StartupCategory.ScheduledTask:
+                {
+                    if (string.IsNullOrWhiteSpace(entry.RegistryValueName))
+                        return new StartupToggleResult(false, entry.State, "Missing Scheduled Task path.");
+
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "schtasks.exe",
+                        Arguments = $"/Change /TN \"{entry.RegistryValueName}\" {(enable ? "/ENABLE" : "/DISABLE")}",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+
+                    using var proc = Process.Start(psi);
+                    if (proc is null)
+                        return new StartupToggleResult(false, entry.State, "Failed to launch schtasks.exe.");
+
+                    var outTask = proc.StandardOutput.ReadToEndAsync();
+                    var errTask = proc.StandardError.ReadToEndAsync();
+                    proc.WaitForExit(10000);
+                    string err = errTask.GetAwaiter().GetResult().Trim();
+                    _ = outTask.GetAwaiter().GetResult();
+
+                    if (proc.ExitCode != 0)
+                    {
+                        bool needsAdmin = err.Contains("Access is denied", StringComparison.OrdinalIgnoreCase);
+                        return new StartupToggleResult(false, entry.State, string.IsNullOrWhiteSpace(err) ? $"schtasks exited with code {proc.ExitCode}." : err, needsAdmin);
+                    }
+
+                    var next = enable ? StartupState.Enabled : StartupState.Disabled;
+                    return new StartupToggleResult(true, next, $"{(enable ? "Enabled" : "Disabled")} scheduled task '{entry.Name}'.");
+                }
+
+                case StartupCategory.Service:
+                {
+                    if (string.IsNullOrWhiteSpace(entry.RegistryValueName))
+                        return new StartupToggleResult(false, entry.State, "Missing Windows service name.");
+
+                    using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Services\{entry.RegistryValueName}", writable: true);
+                    if (key is null)
+                        return new StartupToggleResult(false, entry.State, "Service registry key not found.");
+
+                    key.SetValue("Start", enable ? 2 : 4, RegistryValueKind.DWord);
+                    var next = enable ? StartupState.Enabled : StartupState.Disabled;
+                    return new StartupToggleResult(true, next, $"Set service '{entry.RegistryValueName}' startup type to {(enable ? "Automatic" : "Disabled")}.");
+                }
+
+                default:
+                    return new StartupToggleResult(false, entry.State, "This startup category does not support direct toggling.");
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new StartupToggleResult(false, entry.State, $"Administrator privileges are required to modify '{entry.Name}'. Restart FluentCleaner as Administrator.", RequiresElevation: true);
+        }
+        catch (System.Security.SecurityException)
+        {
+            return new StartupToggleResult(false, entry.State, $"Administrator privileges are required to modify '{entry.Name}'. Restart FluentCleaner as Administrator.", RequiresElevation: true);
+        }
+        catch (Exception ex)
+        {
+            return new StartupToggleResult(false, entry.State, ex.Message);
+        }
+    }
+
     // --- Helpers (Public for unit testing) ---------------------------------
+
+    public static bool IsExecutableActiveSetupStub(string? stub)
+    {
+        if (string.IsNullOrWhiteSpace(stub)) return false;
+        string trimmed = stub!.Trim();
+        // Skip switch-only or 1-2 char flag tokens (e.g. "U", "/UserInstall") that Windows stores in StubPath
+        if (trimmed.Length <= 2 || trimmed.StartsWith("/", StringComparison.Ordinal) || trimmed.StartsWith("-", StringComparison.Ordinal))
+            return false;
+        return true;
+    }
 
     public static StartupState DecodeStartupApproved(byte[]? raw)
     {
@@ -768,11 +952,25 @@ public static class StartupScannerService
         return (raw[0] & 0x01) == 1 ? StartupState.Disabled : StartupState.Enabled;
     }
 
+    private static readonly string[] KnownBinaryExtensions = [".exe", ".dll", ".sys", ".cpl", ".msc", ".bat", ".cmd", ".ps1", ".vbs"];
+
     public static string ExtractExecutablePath(string? command)
     {
         if (string.IsNullOrWhiteSpace(command)) return string.Empty;
 
         string s = Environment.ExpandEnvironmentVariables(command!.Trim());
+
+        // Handle BootExecute "autocheck autochk *" -> resolve autochk.exe
+        if (s.StartsWith("autocheck ", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2) s = parts[1];
+        }
+
+        // Strip NT device prefix ("\??\C:\...")
+        if (s.StartsWith(@"\??\", StringComparison.Ordinal))
+            s = s.Substring(4);
+
         if (s.StartsWith("\"", StringComparison.Ordinal))
         {
             int endQuote = s.IndexOf('"', 1);
@@ -780,10 +978,23 @@ public static class StartupScannerService
         }
         else
         {
-            int exeIdx = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-            if (exeIdx > 0)
+            int bestEnd = -1;
+            foreach (var ext in KnownBinaryExtensions)
             {
-                s = s.Substring(0, exeIdx + 4);
+                int idx = s.IndexOf(ext, StringComparison.OrdinalIgnoreCase);
+                if (idx > 0)
+                {
+                    int end = idx + ext.Length;
+                    if (end == s.Length || s[end] is ' ' or ',' or ';' or '\t')
+                    {
+                        if (bestEnd < 0 || end < bestEnd) bestEnd = end;
+                    }
+                }
+            }
+
+            if (bestEnd > 0)
+            {
+                s = s.Substring(0, bestEnd);
             }
             else
             {
@@ -793,6 +1004,8 @@ public static class StartupScannerService
             }
         }
 
+        s = s.Trim().TrimEnd(',', ';');
+
         if (s.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase))
             s = Path.Combine(SystemRoot, s.Substring(@"\SystemRoot\".Length));
         else if (s.StartsWith(@"system32\", StringComparison.OrdinalIgnoreCase))
@@ -800,9 +1013,12 @@ public static class StartupScannerService
         else if (!Path.IsPathRooted(s) && !s.Contains('\\') && !s.Contains('/'))
         {
             string sysCandidate = Path.Combine(SystemRoot, "System32", s);
+            string drvCandidate = Path.Combine(SystemRoot, "System32", "drivers", s);
             if (File.Exists(sysCandidate)) s = sysCandidate;
-            else if (File.Exists(sysCandidate + ".dll")) s = sysCandidate + ".dll";
             else if (File.Exists(sysCandidate + ".exe")) s = sysCandidate + ".exe";
+            else if (File.Exists(sysCandidate + ".dll")) s = sysCandidate + ".dll";
+            else if (File.Exists(drvCandidate)) s = drvCandidate;
+            else if (File.Exists(drvCandidate + ".sys")) s = drvCandidate + ".sys";
         }
 
         return s;
@@ -818,7 +1034,7 @@ public static class StartupScannerService
         catch { return null; }
     }
 
-    internal static string? ParseLnkLocalBasePath(byte[] data)
+    public static string? ParseLnkLocalBasePath(byte[] data)
     {
         if (data.Length < 76) return null;
         uint headerSize = BitConverter.ToUInt32(data, 0);
@@ -839,8 +1055,24 @@ public static class StartupScannerService
 
         if (offset + 28 > data.Length) return null;
         uint linkInfoSize = BitConverter.ToUInt32(data, offset);
+        uint linkInfoHeaderSize = BitConverter.ToUInt32(data, offset + 4);
         uint linkInfoFlags = BitConverter.ToUInt32(data, offset + 8);
         if ((linkInfoFlags & 0x01) == 0 || offset + linkInfoSize > data.Length) return null;
+
+        // Audit Fix ST-007: Prefer UTF-16LE LocalBasePathUnicode when LinkInfoHeaderSize >= 0x24
+        if (linkInfoHeaderSize >= 0x24 && offset + 36 <= data.Length)
+        {
+            uint unicodeBaseOffset = BitConverter.ToUInt32(data, offset + 28);
+            int uStart = offset + (int)unicodeBaseOffset;
+            if (uStart > offset && uStart + 2 <= data.Length)
+            {
+                int uEnd = uStart;
+                while (uEnd + 1 < data.Length && (data[uEnd] != 0 || data[uEnd + 1] != 0))
+                    uEnd += 2;
+                if (uEnd > uStart)
+                    return Encoding.Unicode.GetString(data, uStart, uEnd - uStart);
+            }
+        }
 
         uint localBasePathOffset = BitConverter.ToUInt32(data, offset + 16);
         int pathStart = offset + (int)localBasePathOffset;
@@ -848,7 +1080,7 @@ public static class StartupScannerService
 
         int end = Array.IndexOf(data, (byte)0, pathStart);
         if (end <= pathStart) return null;
-        return Encoding.Default.GetString(data, pathStart, end - pathStart);
+        return Encoding.GetEncoding("ISO-8859-1").GetString(data, pathStart, end - pathStart);
     }
 
     private static Dictionary<string, StartupState> ReadStartupApprovedMap(RegistryHive hive, RegistryView view, string subKey)
@@ -896,7 +1128,10 @@ public static class StartupScannerService
         string? targetOverride = null,
         string? publisherOverride = null,
         string? descriptionOverride = null,
-        string? detail = null)
+        string? detail = null,
+        string? registryValueName = null,
+        bool is32BitView = false,
+        bool canToggle = false)
     {
         string target = ExtractExecutablePath(targetOverride ?? command);
         var meta = string.IsNullOrWhiteSpace(target)
@@ -933,6 +1168,9 @@ public static class StartupScannerService
             Architecture: arch,
             State: state,
             FileExists: meta.Exists,
-            Detail: detail);
+            Detail: detail,
+            RegistryValueName: registryValueName,
+            Is32BitView: is32BitView,
+            CanToggle: canToggle);
     }
 }
