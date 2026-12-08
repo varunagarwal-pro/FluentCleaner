@@ -30,7 +30,6 @@ public sealed partial class AboutSettingsPage : Page
     private async void Link_GitHub(object sender, RoutedEventArgs e)     { try { await AppLinks.OpenAsync(AppLinks.GitHub); } catch { } }
     private async void Link_Issues(object sender, RoutedEventArgs e)     { try { await AppLinks.OpenAsync(AppLinks.Issues); } catch { } }
     private async void Link_Faq(object sender, RoutedEventArgs e)        { try { await AppLinks.OpenAsync(AppLinks.Faq); } catch { } }
-    private async void Link_IconCredit(object sender, RoutedEventArgs e) { try { await AppLinks.OpenAsync(AppLinks.IconCredit); } catch { } }
 
     // --- Export / Import settings -----------------------------------------
 
