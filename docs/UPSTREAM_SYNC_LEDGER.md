@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `f24804f`
+Last synced upstream SHA: `d936e6f`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -38,3 +38,42 @@ Row rules:
 | 13 | `a4972d4` | Add Store and ZIP CTA to /switch page | PORT | DONE | `7fc35d3` | docs/switch.html | has:docs/switch.html::9N7FRSWZ400T | docs/UPSTREAM_DIVERGENCE_MAP.md |
 | 14 | `1d3349b` | Add Microsoft Store listing link to README.md | PORT | DONE | `7fc35d3` | README.md | has:README.md::9N7FRSWZ400T | docs/UPSTREAM_DIVERGENCE_MAP.md |
 | 15 | `f24804f` | Merge builtbybel:main into upstream-mirror | PORT | DONE | `7fc35d3` | README.md | has:README.md::9N7FRSWZ400T | docs/UPSTREAM_DIVERGENCE_MAP.md |
+| 16 | `669069a` | Spanish localization update for FluentCleaner 26.12.02 | PORT | DONE | `16bb1b0` | FluentCleaner/Strings/es-ES/Resources.resw | has:FluentCleaner/Strings/es-ES/Resources.resw::Damián Roig | docs/UPSTREAM_SYNC_LEDGER.md |
+| 17 | `fdee45c` | Fix typo in Spanish exclusions description | PORT | DONE | `16bb1b0` | FluentCleaner/Strings/es-ES/Resources.resw | has:FluentCleaner/Strings/es-ES/Resources.resw::Exclusiones | docs/UPSTREAM_SYNC_LEDGER.md |
+| 18 | `7cd469d` | Merge PR #271 Spanish translation for 26.12.02 | PORT | DONE | `16bb1b0` | FluentCleaner/Strings/es-ES/Resources.resw | has:FluentCleaner/Strings/es-ES/Resources.resw::Exclusiones | docs/UPSTREAM_SYNC_LEDGER.md |
+| 19 | `45b1b5e` | Simplify README download section | PORT | DONE | `16bb1b0` | README.md | has:README.md::9N7FRSWZ400T | docs/UPSTREAM_SYNC_LEDGER.md |
+| 20 | `f42c978` | Update README NativeAOT download size (6 MB) | PORT | DONE | `16bb1b0` | README.md | has:README.md::6 MB | docs/UPSTREAM_SYNC_LEDGER.md |
+| 21 | `9a0045d` | Spanish localization update for Classic 1.21.302 | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/es.json | has:FluentCleaner.Classic/Localization/es.json::Damián Roig | docs/UPSTREAM_SYNC_LEDGER.md |
+| 22 | `773cf44` | Empty Spanish Classic 1.21.302 commit | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/es.json | empty upstream commit merged via 9c77509 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 23 | `e9ddad0` | Document the four rule databases in README | PORT | DONE | `16bb1b0` | README.md | has:README.md::Winsys2.ini | docs/UPSTREAM_SYNC_LEDGER.md |
+| 24 | `c37ebf6` | Merge main into Spanish-Translation-FCClassic.1.21.302 | PORT | DONE | `16bb1b0` | README.md | has:README.md::Winsys2.ini | docs/UPSTREAM_SYNC_LEDGER.md |
+| 25 | `db2099e` | Update Lithuanian translation (Classic and Modern) | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/lt.json, FluentCleaner/Strings/lt-LT/Resources.resw | has:FluentCleaner/Strings/lt-LT/Resources.resw::Išvalyti | docs/UPSTREAM_SYNC_LEDGER.md |
+| 26 | `ce35a68` | Merge PR #283 Lithuanian translation | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/lt.json, FluentCleaner/Strings/lt-LT/Resources.resw | has:FluentCleaner/Strings/lt-LT/Resources.resw::Išvalyti | docs/UPSTREAM_SYNC_LEDGER.md |
+| 27 | `9c77509` | Merge PR #282 Spanish Classic 1.21.302 | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/es.json | has:FluentCleaner.Classic/Localization/es.json::Damián Roig | docs/UPSTREAM_SYNC_LEDGER.md |
+| 28 | `85ed8a4` | Release 26.12.04 / Classic 1.22.312: Store Update Cleanup guard, DetectionService, UpdateNotice | REIMPLEMENT | DONE | `16bb1b0` | FluentCleaner.Core/Services/DetectionService.cs, FluentCleaner.Core/Services/WinSysCleaner.cs, FluentCleaner/FluentCleaner.csproj, FluentCleaner/Package.appxmanifest, FluentCleaner/Services/AppSettings.cs, FluentCleaner/ViewModels/CleanerPageViewModel.cs, FluentCleaner/Views/CleanerPage.xaml, README.md, Winapp2.ini, version.txt | has:FluentCleaner.Core/Services/WinSysCleaner.cs::NotInPackage | docs/UPSTREAM_SYNC_LEDGER.md |
+| 29 | `7fc5e37` | Update docs/tweets.json and docs/versions.json for 26.12.04 | PORT | DONE | `16bb1b0` | docs/tweets.json, docs/versions.json | has:docs/versions.json::26.12.04 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 30 | `07711c9` | Sync Indonesian Classic localization for v1.22.312 | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/id.json | has:FluentCleaner.Classic/Localization/id.json::1.22.312 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 31 | `b2b2d4a` | Sync README_ID.md with latest README.md | PORT | DONE | `16bb1b0` | README_ID.md | has:README_ID.md::9N7FRSWZ400T | docs/UPSTREAM_SYNC_LEDGER.md |
+| 32 | `03bde41` | Merge PR #288 README_ID.md sync | PORT | DONE | `16bb1b0` | README_ID.md | has:README_ID.md::9N7FRSWZ400T | docs/UPSTREAM_SYNC_LEDGER.md |
+| 33 | `f667ab8` | Merge PR #287 Indonesian Classic 1.22.312 | PORT | DONE | `16bb1b0` | FluentCleaner.Classic/Localization/id.json | has:FluentCleaner.Classic/Localization/id.json::1.22.312 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 34 | `425b429` | Indonesian Modern WinUI and Tweaks localization for v26.12.02 | PORT | DONE | `78c7b88` | FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini, FluentCleaner/Strings/id-ID/Resources.resw | has:FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini::Bersihkan | docs/UPSTREAM_SYNC_LEDGER.md |
+| 35 | `5d6f354` | Merge PR #286 Indonesian Modern v26.12.02 | PORT | DONE | `78c7b88` | FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini, FluentCleaner/Strings/id-ID/Resources.resw | has:FluentCleaner/Plugins/Tweaks/Lang/id-ID.ini::Bersihkan | docs/UPSTREAM_SYNC_LEDGER.md |
+| 36 | `2563811` | New white-weasel Banner.png and README update | PORT | DONE | `78c7b88` | FluentCleaner/Assets/Banner.png, README.md | has:README.md::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 37 | `4ed59b7` | Update README Banner.png with ermine icons | PORT | DONE | `78c7b88` | FluentCleaner/Assets/Banner.png | has:README.md::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 38 | `4fe0f4c` | Website and app ermine icons, remove AppIconAlt and Store assets | PORT | DONE | `78c7b88` | FluentCleaner/Assets/AppIcon.ico, FluentCleaner/Assets/AppIcon.png, docs/assets/ermine.svg, docs/index.html, docs/privacy.html, docs/seed.html, docs/versions.json | has:docs/assets/ermine.svg::viewBox | docs/UPSTREAM_SYNC_LEDGER.md |
+| 39 | `4412280` | Delete unused docs/assets/fluentcleaner.png | PORT | DONE | `78c7b88` | docs/assets/fluentcleaner.png | absent:fluentcleaner.png | docs/UPSTREAM_SYNC_LEDGER.md |
+| 40 | `2891828` | Update docs/switch.html | PORT | DONE | `78c7b88` | docs/switch.html | has:docs/switch.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 41 | `4768820` | Add press kit with logos, icons, screenshots, and README links | PORT | DONE | `78c7b88` | docs/press/README.md, docs/index.html, README.md | has:docs/press/README.md::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 42 | `5822c65` | Remove unused GitHub workflows upstream (kept build.yml for FluentCleaner.Tests) | NOT_APPLICABLE | DONE | - | .github/workflows/build.yml | has:.github/workflows/build.yml::FluentCleaner.Tests | docs/UPSTREAM_SYNC_LEDGER.md |
+| 43 | `5af0c93` | Update release.ps1 to preserve whatsNew box in versions.json | PORT | DONE | `78c7b88` | tools/release.ps1 | has:tools/release.ps1::whatsNew | docs/UPSTREAM_SYNC_LEDGER.md |
+| 44 | `54a1aae` | Winapp2.ini Dropbox rule and two typos fixed | PORT | DONE | `78c7b88` | Winapp2.ini | has:Winapp2.ini::CrashReports | docs/UPSTREAM_SYNC_LEDGER.md |
+| 45 | `6229bf4` | Add Store build, asset, and test scripts to tools | PORT | DONE | `78c7b88` | tools/build-store.ps1, tools/make-store-assets.ps1, tools/test-store.ps1 | has:tools/build-store.ps1::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 46 | `1802daf` | Add codename Weasel for 26.12.06 in README.md | PORT | DONE | `78c7b88` | README.md | has:README.md::Weasel | docs/UPSTREAM_SYNC_LEDGER.md |
+| 47 | `f73c89a` | Release 26.12.06 Weasel, new ermine icon, UI diet, Classic 1.23.330 | REIMPLEMENT | DONE | `c2fac22` | FluentCleaner/AppInfo.cs, FluentCleaner/FluentCleaner.csproj, FluentCleaner/MainWindow.xaml.cs, FluentCleaner/Services/AppLinks.cs, FluentCleaner.Core/Services/CategoryResolver.cs, FluentCleaner.Core/Services/WinSysCleaner.cs, FluentCleaner/Views/Settings/AboutSettingsPage.xaml, FluentCleaner/Views/Settings/AboutSettingsPage.xaml.cs, README.md, docs/versions.json, version.txt | has:FluentCleaner/AppInfo.cs::Weasel | docs/UPSTREAM_SYNC_LEDGER.md |
+| 48 | `af207c2` | New landing page, quieter update check | PORT | DONE | `e0cf89f` | docs/index.html, docs/assets/app.png, docs/press/screenshot-modern.png | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 49 | `2f6fa06` | New landing page screenshot follows theme, remove tweets.json | PORT | DONE | `e0cf89f` | docs/index.html, docs/assets/app-dark.jpg, docs/assets/app-light.jpg, docs/tweets.json | absent:tweets.json | docs/UPSTREAM_SYNC_LEDGER.md |
+| 50 | `c7145a7` | New landing page dark/light screenshots | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::app-dark.jpg | docs/UPSTREAM_SYNC_LEDGER.md |
+| 51 | `777a511` | Landing page What it does glass cards over orb | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 52 | `4e0cce2` | Landing page What it does solar system | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 53 | `16272f2` | New landing page real screenshots, live stars | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 54 | `d936e6f` | New downloads, store + zip equal, fits your PC hint | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
