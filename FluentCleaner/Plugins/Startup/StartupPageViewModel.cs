@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FluentCleaner.Models;
 using FluentCleaner.Services;
@@ -13,6 +14,7 @@ public sealed class StartupPageViewModel : ObservableObject
     private string _categoryFilter = "All";
     private string _statusText = "Ready to scan Windows startup entries.";
     private StartupRowViewModel? _selectedRow;
+    private long _lastScanMs;
 
     public ObservableCollection<StartupRowViewModel> Rows { get; } = new();
 
@@ -81,7 +83,10 @@ public sealed class StartupPageViewModel : ObservableObject
 
         try
         {
+            var sw = Stopwatch.StartNew();
             var entries = await StartupScannerService.ScanAsync();
+            sw.Stop();
+            _lastScanMs = sw.ElapsedMilliseconds;
             _allRows = entries.Select(e => new StartupRowViewModel(e)).ToList();
             ApplyFilter();
         }
@@ -126,6 +131,6 @@ public sealed class StartupPageViewModel : ObservableObject
 
         int missing = list.Count(r => !r.Entry.FileExists);
         int disabled = list.Count(r => r.Entry.State == StartupState.Disabled);
-        StatusText = $"{list.Count} of {_allRows.Count} startup entries shown · {disabled} disabled · {missing} missing file";
+        StatusText = $"{list.Count} of {_allRows.Count} startup entries shown · {disabled} disabled · {missing} missing file · {_lastScanMs} ms";
     }
 }

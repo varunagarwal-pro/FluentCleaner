@@ -18,18 +18,24 @@ public static class StartupScannerService
     public static async Task<IReadOnlyList<StartupEntry>> ScanAsync(CancellationToken ct = default)
     {
         var results = new ConcurrentBag<StartupEntry>();
+        var fileCache = new ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)>(StringComparer.OrdinalIgnoreCase);
+        var parallel = new ParallelOptions
+        {
+            CancellationToken = ct,
+            MaxDegreeOfParallelism = Math.Max(4, Environment.ProcessorCount * 2)
+        };
 
         await Task.WhenAll(
-            Task.Run(() => ScanRunKeys(results, ct), ct),
-            Task.Run(() => ScanStartupFolders(results, ct), ct),
-            Task.Run(() => ScanStoreStartupTasks(results, ct), ct),
-            Task.Run(() => ScanScheduledTasks(results, ct), ct),
-            Task.Run(() => ScanServicesAndDrivers(results, ct), ct),
-            Task.Run(() => ScanWinlogonAndAppInit(results, ct), ct),
-            Task.Run(() => ScanExplorerHooks(results, ct), ct),
-            Task.Run(() => ScanBootExecuteAndLsa(results, ct), ct),
-            Task.Run(() => ScanIfeoAndCommandProcessor(results, ct), ct),
-            Task.Run(() => ScanPrintMonitorsAndActiveSetup(results, ct), ct)
+            Task.Run(() => ScanRunKeys(results, fileCache, parallel), ct),
+            Task.Run(() => ScanStartupFolders(results, fileCache, parallel), ct),
+            Task.Run(() => ScanStoreStartupTasks(results, parallel), ct),
+            Task.Run(() => ScanScheduledTasks(results, fileCache, parallel), ct),
+            Task.Run(() => ScanServicesAndDrivers(results, fileCache, parallel), ct),
+            Task.Run(() => ScanWinlogonAndAppInit(results, fileCache), ct),
+            Task.Run(() => ScanExplorerHooks(results, fileCache, parallel), ct),
+            Task.Run(() => ScanBootExecuteAndLsa(results, fileCache), ct),
+            Task.Run(() => ScanIfeoAndCommandProcessor(results, fileCache, parallel), ct),
+            Task.Run(() => ScanPrintMonitorsAndActiveSetup(results, fileCache, parallel), ct)
         ).ConfigureAwait(false);
 
         return results
@@ -40,7 +46,10 @@ public static class StartupScannerService
 
     // --- 1. Run / RunOnce / Policies / RunServices -------------------------
 
-    private static void ScanRunKeys(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanRunKeys(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         var cuApprovedRun = ReadStartupApprovedMap(RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
         var cuApprovedRun32 = ReadStartupApprovedMap(RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32");
@@ -66,15 +75,14 @@ public static class StartupScannerService
             (RegistryHive.LocalMachine, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\RunServicesOnce", StartupScope.AllUsers, "x64", null),
         };
 
-        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var spec in specs)
+        var seenIds = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+        Parallel.ForEach(specs, parallel, spec =>
         {
-            if (ct.IsCancellationRequested) return;
             try
             {
                 using var baseKey = RegistryKey.OpenBaseKey(spec.Hive, spec.View);
                 using var key = baseKey.OpenSubKey(spec.SubKey);
-                if (key is null) continue;
+                if (key is null) return;
 
                 string hivePrefix = spec.Hive == RegistryHive.CurrentUser ? "HKCU" : "HKLM";
                 string fullLocation = $@"{hivePrefix}\{spec.SubKey}" + (spec.View == RegistryView.Registry32 ? " (32-bit)" : "");
@@ -87,13 +95,14 @@ public static class StartupScannerService
                     if (string.IsNullOrWhiteSpace(raw)) continue;
 
                     string id = $"{fullLocation}::{valueName}";
-                    if (!seenIds.Add(id)) continue;
+                    if (!seenIds.TryAdd(id, 0)) continue;
 
                     var state = spec.Approved is not null && spec.Approved.TryGetValue(valueName, out var s)
                         ? s
                         : StartupState.Enabled;
 
                     results.Add(BuildEntry(
+                        fileCache: fileCache,
                         id: id,
                         name: valueName,
                         command: raw!,
@@ -106,12 +115,15 @@ public static class StartupScannerService
                 }
             }
             catch { }
-        }
+        });
     }
 
     // --- 2. Startup Folders ------------------------------------------------
 
-    private static void ScanStartupFolders(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanStartupFolders(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         var cuApproved = ReadStartupApprovedMap(RegistryHive.CurrentUser, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder");
         var lmApproved = ReadStartupApprovedMap(RegistryHive.LocalMachine, RegistryView.Registry64, @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder");
@@ -122,10 +134,9 @@ public static class StartupScannerService
             (Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), StartupScope.AllUsers, "Common Startup Folder", lmApproved),
         };
 
-        foreach (var folder in folders)
+        Parallel.ForEach(folders, parallel, folder =>
         {
-            if (ct.IsCancellationRequested) return;
-            if (string.IsNullOrWhiteSpace(folder.Path) || !Directory.Exists(folder.Path)) continue;
+            if (string.IsNullOrWhiteSpace(folder.Path) || !Directory.Exists(folder.Path)) return;
 
             try
             {
@@ -144,6 +155,7 @@ public static class StartupScannerService
                     var state = folder.Approved.TryGetValue(fileName, out var s) ? s : StartupState.Enabled;
 
                     results.Add(BuildEntry(
+                        fileCache: fileCache,
                         id: $"Folder::{file}",
                         name: Path.GetFileNameWithoutExtension(file),
                         command: command,
@@ -157,12 +169,12 @@ public static class StartupScannerService
                 }
             }
             catch { }
-        }
+        });
     }
 
     // --- 3. Microsoft Store / UWP Startup Tasks ----------------------------
 
-    private static void ScanStoreStartupTasks(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanStoreStartupTasks(ConcurrentBag<StartupEntry> results, ParallelOptions parallel)
     {
         const string rootPath = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
         try
@@ -170,13 +182,13 @@ public static class StartupScannerService
             using var root = Registry.CurrentUser.OpenSubKey(rootPath);
             if (root is null) return;
 
-            foreach (var pfn in root.GetSubKeyNames())
+            var pfns = root.GetSubKeyNames();
+            Parallel.ForEach(pfns, parallel, pfn =>
             {
-                if (ct.IsCancellationRequested) return;
                 try
                 {
-                    using var pkgKey = root.OpenSubKey(pfn);
-                    if (pkgKey is null) continue;
+                    using var pkgKey = Registry.CurrentUser.OpenSubKey($@"{rootPath}\{pfn}");
+                    if (pkgKey is null) return;
 
                     foreach (var taskId in pkgKey.GetSubKeyNames())
                     {
@@ -212,14 +224,17 @@ public static class StartupScannerService
                     }
                 }
                 catch { }
-            }
+            });
         }
         catch { }
     }
 
     // --- 4. Scheduled Tasks (Logon / Boot / Session Triggers) --------------
 
-    private static void ScanScheduledTasks(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanScheduledTasks(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         string tasksDir = Path.Combine(SystemRoot, "System32", "Tasks");
         if (!Directory.Exists(tasksDir)) return;
@@ -231,7 +246,7 @@ public static class StartupScannerService
         }
         catch { return; }
 
-        Parallel.ForEach(taskFiles, new ParallelOptions { CancellationToken = ct }, file =>
+        Parallel.ForEach(taskFiles, parallel, file =>
         {
             try
             {
@@ -270,6 +285,7 @@ public static class StartupScannerService
                 string taskName = Path.GetFileName(file);
 
                 results.Add(BuildEntry(
+                    fileCache: fileCache,
                     id: $"Task::{relPath}",
                     name: taskName,
                     command: fullCmd,
@@ -289,7 +305,10 @@ public static class StartupScannerService
 
     // --- 5. Auto-Start Services & Drivers ----------------------------------
 
-    private static void ScanServicesAndDrivers(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanServicesAndDrivers(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         const string servicesRoot = @"SYSTEM\CurrentControlSet\Services";
         try
@@ -298,11 +317,11 @@ public static class StartupScannerService
             if (root is null) return;
 
             var subKeyNames = root.GetSubKeyNames();
-            Parallel.ForEach(subKeyNames, new ParallelOptions { CancellationToken = ct }, svcName =>
+            Parallel.ForEach(subKeyNames, parallel, svcName =>
             {
                 try
                 {
-                    using var svcKey = root.OpenSubKey(svcName);
+                    using var svcKey = Registry.LocalMachine.OpenSubKey($@"{servicesRoot}\{svcName}");
                     if (svcKey is null) return;
 
                     if (svcKey.GetValue("Start") is not int startVal || startVal > 2) return; // 0=Boot, 1=System, 2=Auto
@@ -340,6 +359,7 @@ public static class StartupScannerService
                         : $"{imagePath} -> {serviceDll}";
 
                     results.Add(BuildEntry(
+                        fileCache: fileCache,
                         id: $"Service::{svcName}",
                         name: $"{svcName}" + (displayName != svcName ? $" ({displayName})" : ""),
                         command: command,
@@ -361,11 +381,10 @@ public static class StartupScannerService
 
     // --- 6. Winlogon & AppInit_DLLs ----------------------------------------
 
-    private static void ScanWinlogonAndAppInit(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanWinlogonAndAppInit(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache)
     {
-        if (ct.IsCancellationRequested) return;
-
-        // Winlogon values (HKLM & HKCU)
         var winlogonSpecs = new (RegistryHive Hive, string SubKey, string[] ValueNames, StartupScope Scope)[]
         {
             (RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon", ["Userinit", "Shell", "Taskman", "AppSetup", "System"], StartupScope.System),
@@ -389,6 +408,7 @@ public static class StartupScannerService
                     if (string.IsNullOrWhiteSpace(val)) continue;
 
                     results.Add(BuildEntry(
+                        fileCache: fileCache,
                         id: $"Winlogon::{regPath}::{valName}",
                         name: $"Winlogon\\{valName}",
                         command: val!,
@@ -403,7 +423,6 @@ public static class StartupScannerService
             catch { }
         }
 
-        // Winlogon\Notify
         try
         {
             const string notifyPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Notify";
@@ -417,6 +436,7 @@ public static class StartupScannerService
                     if (string.IsNullOrWhiteSpace(dll)) continue;
 
                     results.Add(BuildEntry(
+                        fileCache: fileCache,
                         id: $"WinlogonNotify::{sub}",
                         name: $"Winlogon Notify: {sub}",
                         command: dll!,
@@ -431,7 +451,6 @@ public static class StartupScannerService
         }
         catch { }
 
-        // AppInit_DLLs (64-bit & 32-bit)
         foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         {
             try
@@ -448,6 +467,7 @@ public static class StartupScannerService
                 string arch = view == RegistryView.Registry32 ? "x86" : "x64";
 
                 results.Add(BuildEntry(
+                    fileCache: fileCache,
                     id: $"AppInit::{arch}",
                     name: $"AppInit_DLLs ({arch})",
                     command: dlls!,
@@ -464,7 +484,10 @@ public static class StartupScannerService
 
     // --- 7. Explorer & Browser Helper Hooks --------------------------------
 
-    private static void ScanExplorerHooks(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanExplorerHooks(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         var paths = new (RegistryHive Hive, RegistryView View, string SubKey, StartupScope Scope, string Kind)[]
         {
@@ -475,14 +498,13 @@ public static class StartupScannerService
             (RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects", StartupScope.System, "BHO (x86)"),
         };
 
-        foreach (var p in paths)
+        Parallel.ForEach(paths, parallel, p =>
         {
-            if (ct.IsCancellationRequested) return;
             try
             {
                 using var baseKey = RegistryKey.OpenBaseKey(p.Hive, p.View);
                 using var key = baseKey.OpenSubKey(p.SubKey);
-                if (key is null) continue;
+                if (key is null) return;
 
                 string regPath = $@"HKLM\{p.SubKey}";
 
@@ -492,6 +514,7 @@ public static class StartupScannerService
                     {
                         var dll = ResolveClsidInprocServer(clsid, p.View);
                         results.Add(BuildEntry(
+                            fileCache: fileCache,
                             id: $"Hook::{p.Kind}::{clsid}",
                             name: $"{p.Kind}: {clsid}",
                             command: dll ?? clsid,
@@ -510,6 +533,7 @@ public static class StartupScannerService
                         var val = key.GetValue(valName)?.ToString();
                         string? dll = ResolveClsidInprocServer(valName, p.View) ?? ResolveClsidInprocServer(val ?? "", p.View);
                         results.Add(BuildEntry(
+                            fileCache: fileCache,
                             id: $"Hook::{p.Kind}::{valName}",
                             name: $"{p.Kind}: {(string.IsNullOrWhiteSpace(val) ? valName : val)}",
                             command: dll ?? val ?? valName,
@@ -523,15 +547,15 @@ public static class StartupScannerService
                 }
             }
             catch { }
-        }
+        });
     }
 
     // --- 8. BootExecute & LSA Packages -------------------------------------
 
-    private static void ScanBootExecuteAndLsa(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanBootExecuteAndLsa(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache)
     {
-        if (ct.IsCancellationRequested) return;
-
         try
         {
             const string smPath = @"SYSTEM\CurrentControlSet\Control\Session Manager";
@@ -545,6 +569,7 @@ public static class StartupScannerService
                     foreach (var item in items.Where(s => !string.IsNullOrWhiteSpace(s)))
                     {
                         results.Add(BuildEntry(
+                            fileCache: fileCache,
                             id: $"Boot::{valName}::{item}",
                             name: $"{valName}: {item}",
                             command: item,
@@ -573,6 +598,7 @@ public static class StartupScannerService
                     foreach (var item in items.Where(s => !string.IsNullOrWhiteSpace(s) && s != "\"\""))
                     {
                         results.Add(BuildEntry(
+                            fileCache: fileCache,
                             id: $"LSA::{valName}::{item}",
                             name: $"{valName}: {item}",
                             command: item,
@@ -591,7 +617,10 @@ public static class StartupScannerService
 
     // --- 9. IFEO Debuggers & Command Processor AutoRun ---------------------
 
-    private static void ScanIfeoAndCommandProcessor(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanIfeoAndCommandProcessor(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         try
         {
@@ -599,24 +628,29 @@ public static class StartupScannerService
             using var ifeoKey = Registry.LocalMachine.OpenSubKey(ifeoPath);
             if (ifeoKey is not null)
             {
-                foreach (var exeName in ifeoKey.GetSubKeyNames())
+                var exeNames = ifeoKey.GetSubKeyNames();
+                Parallel.ForEach(exeNames, parallel, exeName =>
                 {
-                    if (ct.IsCancellationRequested) return;
-                    using var subKey = ifeoKey.OpenSubKey(exeName);
-                    var debugger = subKey?.GetValue("Debugger")?.ToString();
-                    if (string.IsNullOrWhiteSpace(debugger)) continue;
+                    try
+                    {
+                        using var subKey = Registry.LocalMachine.OpenSubKey($@"{ifeoPath}\{exeName}");
+                        var debugger = subKey?.GetValue("Debugger")?.ToString();
+                        if (string.IsNullOrWhiteSpace(debugger)) return;
 
-                    results.Add(BuildEntry(
-                        id: $"IFEO::{exeName}",
-                        name: $"IFEO Debugger: {exeName}",
-                        command: debugger!,
-                        location: $@"HKLM\{ifeoPath}\{exeName}",
-                        registryKeyPath: $@"HKLM\{ifeoPath}\{exeName}",
-                        category: StartupCategory.ImageHijack,
-                        scope: StartupScope.System,
-                        arch: "x64",
-                        state: StartupState.Enabled));
-                }
+                        results.Add(BuildEntry(
+                            fileCache: fileCache,
+                            id: $"IFEO::{exeName}",
+                            name: $"IFEO Debugger: {exeName}",
+                            command: debugger!,
+                            location: $@"HKLM\{ifeoPath}\{exeName}",
+                            registryKeyPath: $@"HKLM\{ifeoPath}\{exeName}",
+                            category: StartupCategory.ImageHijack,
+                            scope: StartupScope.System,
+                            arch: "x64",
+                            state: StartupState.Enabled));
+                    }
+                    catch { }
+                });
             }
         }
         catch { }
@@ -636,6 +670,7 @@ public static class StartupScannerService
                 if (string.IsNullOrWhiteSpace(autoRun)) continue;
 
                 results.Add(BuildEntry(
+                    fileCache: fileCache,
                     id: $"CmdAutoRun::{prefix}",
                     name: $"Command Processor AutoRun ({prefix})",
                     command: autoRun!,
@@ -652,7 +687,10 @@ public static class StartupScannerService
 
     // --- 10. Print Monitors & Active Setup ---------------------------------
 
-    private static void ScanPrintMonitorsAndActiveSetup(ConcurrentBag<StartupEntry> results, CancellationToken ct)
+    private static void ScanPrintMonitorsAndActiveSetup(
+        ConcurrentBag<StartupEntry> results,
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
+        ParallelOptions parallel)
     {
         try
         {
@@ -660,24 +698,29 @@ public static class StartupScannerService
             using var pmKey = Registry.LocalMachine.OpenSubKey(pmPath);
             if (pmKey is not null)
             {
-                foreach (var name in pmKey.GetSubKeyNames())
+                var names = pmKey.GetSubKeyNames();
+                Parallel.ForEach(names, parallel, name =>
                 {
-                    if (ct.IsCancellationRequested) return;
-                    using var sub = pmKey.OpenSubKey(name);
-                    var driver = sub?.GetValue("Driver")?.ToString();
-                    if (string.IsNullOrWhiteSpace(driver)) continue;
+                    try
+                    {
+                        using var sub = Registry.LocalMachine.OpenSubKey($@"{pmPath}\{name}");
+                        var driver = sub?.GetValue("Driver")?.ToString();
+                        if (string.IsNullOrWhiteSpace(driver)) return;
 
-                    results.Add(BuildEntry(
-                        id: $"PrintMonitor::{name}",
-                        name: $"Print Monitor: {name}",
-                        command: driver!,
-                        location: $@"HKLM\{pmPath}\{name}",
-                        registryKeyPath: $@"HKLM\{pmPath}\{name}",
-                        category: StartupCategory.LsaAndNetwork,
-                        scope: StartupScope.System,
-                        arch: "x64",
-                        state: StartupState.Enabled));
-                }
+                        results.Add(BuildEntry(
+                            fileCache: fileCache,
+                            id: $"PrintMonitor::{name}",
+                            name: $"Print Monitor: {name}",
+                            command: driver!,
+                            location: $@"HKLM\{pmPath}\{name}",
+                            registryKeyPath: $@"HKLM\{pmPath}\{name}",
+                            category: StartupCategory.LsaAndNetwork,
+                            scope: StartupScope.System,
+                            arch: "x64",
+                            state: StartupState.Enabled));
+                    }
+                    catch { }
+                });
             }
         }
         catch { }
@@ -688,25 +731,30 @@ public static class StartupScannerService
             using var asKey = Registry.LocalMachine.OpenSubKey(asPath);
             if (asKey is not null)
             {
-                foreach (var comp in asKey.GetSubKeyNames())
+                var comps = asKey.GetSubKeyNames();
+                Parallel.ForEach(comps, parallel, comp =>
                 {
-                    if (ct.IsCancellationRequested) return;
-                    using var sub = asKey.OpenSubKey(comp);
-                    var stub = sub?.GetValue("StubPath")?.ToString();
-                    if (string.IsNullOrWhiteSpace(stub)) continue;
+                    try
+                    {
+                        using var sub = Registry.LocalMachine.OpenSubKey($@"{asPath}\{comp}");
+                        var stub = sub?.GetValue("StubPath")?.ToString();
+                        if (string.IsNullOrWhiteSpace(stub)) return;
 
-                    string label = sub?.GetValue(null)?.ToString() ?? comp;
-                    results.Add(BuildEntry(
-                        id: $"ActiveSetup::{comp}",
-                        name: $"Active Setup: {label}",
-                        command: stub!,
-                        location: $@"HKLM\{asPath}\{comp}",
-                        registryKeyPath: $@"HKLM\{asPath}\{comp}",
-                        category: StartupCategory.Logon,
-                        scope: StartupScope.AllUsers,
-                        arch: "x64",
-                        state: StartupState.Enabled));
-                }
+                        string label = sub?.GetValue(null)?.ToString() ?? comp;
+                        results.Add(BuildEntry(
+                            fileCache: fileCache,
+                            id: $"ActiveSetup::{comp}",
+                            name: $"Active Setup: {label}",
+                            command: stub!,
+                            location: $@"HKLM\{asPath}\{comp}",
+                            registryKeyPath: $@"HKLM\{asPath}\{comp}",
+                            category: StartupCategory.Logon,
+                            scope: StartupScope.AllUsers,
+                            arch: "x64",
+                            state: StartupState.Enabled));
+                    }
+                    catch { }
+                });
             }
         }
         catch { }
@@ -717,7 +765,6 @@ public static class StartupScannerService
     public static StartupState DecodeStartupApproved(byte[]? raw)
     {
         if (raw is null || raw.Length < 1) return StartupState.Enabled;
-        // Windows stores 12 bytes: byte 0 is 0x02 or 0x06 when enabled, 0x03 or 0x07 when disabled.
         return (raw[0] & 0x01) == 1 ? StartupState.Disabled : StartupState.Enabled;
     }
 
@@ -773,7 +820,6 @@ public static class StartupScannerService
 
     internal static string? ParseLnkLocalBasePath(byte[] data)
     {
-        // Minimal MS-SHLLINK parser: header (76 bytes) -> optional LinkTargetIDList -> LinkInfo.LocalBasePath
         if (data.Length < 76) return null;
         uint headerSize = BitConverter.ToUInt32(data, 0);
         if (headerSize != 0x4C) return null;
@@ -837,6 +883,7 @@ public static class StartupScannerService
     }
 
     private static StartupEntry BuildEntry(
+        ConcurrentDictionary<string, (bool Exists, string Publisher, string Description)> fileCache,
         string id,
         string name,
         string command,
@@ -852,21 +899,25 @@ public static class StartupScannerService
         string? detail = null)
     {
         string target = ExtractExecutablePath(targetOverride ?? command);
-        bool exists = !string.IsNullOrWhiteSpace(target) && File.Exists(target);
-
-        string publisher = publisherOverride ?? string.Empty;
-        string description = descriptionOverride ?? string.Empty;
-
-        if (exists && (string.IsNullOrWhiteSpace(publisher) || string.IsNullOrWhiteSpace(description)))
-        {
-            try
+        var meta = string.IsNullOrWhiteSpace(target)
+            ? (Exists: false, Publisher: string.Empty, Description: string.Empty)
+            : fileCache.GetOrAdd(target, static path =>
             {
-                var fvi = FileVersionInfo.GetVersionInfo(target);
-                if (string.IsNullOrWhiteSpace(publisher)) publisher = fvi.CompanyName ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(description)) description = fvi.FileDescription ?? string.Empty;
-            }
-            catch { }
-        }
+                bool exists = File.Exists(path);
+                if (!exists) return (false, string.Empty, string.Empty);
+                try
+                {
+                    var fvi = FileVersionInfo.GetVersionInfo(path);
+                    return (true, fvi.CompanyName ?? string.Empty, fvi.FileDescription ?? string.Empty);
+                }
+                catch
+                {
+                    return (true, string.Empty, string.Empty);
+                }
+            });
+
+        string publisher = !string.IsNullOrWhiteSpace(publisherOverride) ? publisherOverride! : meta.Publisher;
+        string description = !string.IsNullOrWhiteSpace(descriptionOverride) ? descriptionOverride! : meta.Description;
 
         return new StartupEntry(
             Id: id,
@@ -881,7 +932,7 @@ public static class StartupScannerService
             Scope: scope,
             Architecture: arch,
             State: state,
-            FileExists: exists,
+            FileExists: meta.Exists,
             Detail: detail);
     }
 }
