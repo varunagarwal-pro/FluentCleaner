@@ -99,9 +99,6 @@
                         <HyperlinkButton x:Uid="BtnReportIssue"
                                          Click="Link_Issues"
                                          FontSize="13" />
-                        <HyperlinkButton x:Uid="BtnIconCredit"
-                                         Click="Link_IconCredit"
-                                         FontSize="13" />
                     </StackPanel>
                 </Expander>
 
