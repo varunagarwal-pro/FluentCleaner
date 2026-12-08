@@ -5,9 +5,14 @@ using FluentCleaner.Services;
 
 namespace FluentCleaner.Plugins.Startup;
 
-public sealed partial class StartupPageViewModel : ObservableObject
+public sealed class StartupPageViewModel : ObservableObject
 {
     private List<StartupRowViewModel> _allRows = new();
+    private bool _isBusy;
+    private string _searchQuery = string.Empty;
+    private string _categoryFilter = "All";
+    private string _statusText = "Ready to scan Windows startup entries.";
+    private StartupRowViewModel? _selectedRow;
 
     public ObservableCollection<StartupRowViewModel> Rows { get; } = new();
 
@@ -24,14 +29,49 @@ public sealed partial class StartupPageViewModel : ObservableObject
         "Missing File"
     ];
 
-    [ObservableProperty] private bool _isBusy;
-    [ObservableProperty] private string _searchQuery = string.Empty;
-    [ObservableProperty] private string _categoryFilter = "All";
-    [ObservableProperty] private string _statusText = "Ready to scan Windows startup entries.";
-    [ObservableProperty] private StartupRowViewModel? _selectedRow;
+    public bool IsBusy
+    {
+        get => _isBusy;
+        set
+        {
+            if (SetProperty(ref _isBusy, value))
+                OnPropertyChanged(nameof(IsNotBusy));
+        }
+    }
 
-    partial void OnSearchQueryChanged(string value) => ApplyFilter();
-    partial void OnCategoryFilterChanged(string value) => ApplyFilter();
+    public bool IsNotBusy => !IsBusy;
+
+    public string SearchQuery
+    {
+        get => _searchQuery;
+        set
+        {
+            if (SetProperty(ref _searchQuery, value))
+                ApplyFilter();
+        }
+    }
+
+    public string CategoryFilter
+    {
+        get => _categoryFilter;
+        set
+        {
+            if (SetProperty(ref _categoryFilter, value))
+                ApplyFilter();
+        }
+    }
+
+    public string StatusText
+    {
+        get => _statusText;
+        set => SetProperty(ref _statusText, value);
+    }
+
+    public StartupRowViewModel? SelectedRow
+    {
+        get => _selectedRow;
+        set => SetProperty(ref _selectedRow, value);
+    }
 
     public async Task ScanAsync()
     {

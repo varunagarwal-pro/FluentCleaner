@@ -61,7 +61,7 @@
                     <Button Grid.Column="2"
                             Height="32"
                             Click="Refresh_Click"
-                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource InverseBoolConverter}}">
+                            IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE72C;" FontSize="13" />
                             <TextBlock Text="Refresh" />
