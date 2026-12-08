@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `1802daf`
+Last synced upstream SHA: `d936e6f`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -69,3 +69,11 @@ Row rules:
 | 44 | `54a1aae` | Winapp2.ini Dropbox rule and two typos fixed | PORT | DONE | `78c7b88` | Winapp2.ini | has:Winapp2.ini::CrashReports | docs/UPSTREAM_SYNC_LEDGER.md |
 | 45 | `6229bf4` | Add Store build, asset, and test scripts to tools | PORT | DONE | `78c7b88` | tools/build-store.ps1, tools/make-store-assets.ps1, tools/test-store.ps1 | has:tools/build-store.ps1::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
 | 46 | `1802daf` | Add codename Weasel for 26.12.06 in README.md | PORT | DONE | `78c7b88` | README.md | has:README.md::Weasel | docs/UPSTREAM_SYNC_LEDGER.md |
+| 47 | `f73c89a` | Release 26.12.06 Weasel, new ermine icon, UI diet, Classic 1.23.330 | REIMPLEMENT | DONE | `c2fac22` | FluentCleaner/AppInfo.cs, FluentCleaner/FluentCleaner.csproj, FluentCleaner/MainWindow.xaml.cs, FluentCleaner/Services/AppLinks.cs, FluentCleaner.Core/Services/CategoryResolver.cs, FluentCleaner.Core/Services/WinSysCleaner.cs, FluentCleaner/Views/Settings/AboutSettingsPage.xaml, FluentCleaner/Views/Settings/AboutSettingsPage.xaml.cs, README.md, docs/versions.json, version.txt | has:FluentCleaner/AppInfo.cs::Weasel | docs/UPSTREAM_SYNC_LEDGER.md |
+| 48 | `af207c2` | New landing page, quieter update check | PORT | DONE | `e0cf89f` | docs/index.html, docs/assets/app.png, docs/press/screenshot-modern.png | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 49 | `2f6fa06` | New landing page screenshot follows theme, remove tweets.json | PORT | DONE | `e0cf89f` | docs/index.html, docs/assets/app-dark.jpg, docs/assets/app-light.jpg, docs/tweets.json | absent:tweets.json | docs/UPSTREAM_SYNC_LEDGER.md |
+| 50 | `c7145a7` | New landing page dark/light screenshots | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::app-dark.jpg | docs/UPSTREAM_SYNC_LEDGER.md |
+| 51 | `777a511` | Landing page What it does glass cards over orb | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 52 | `4e0cce2` | Landing page What it does solar system | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 53 | `16272f2` | New landing page real screenshots, live stars | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 54 | `d936e6f` | New downloads, store + zip equal, fits your PC hint | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
