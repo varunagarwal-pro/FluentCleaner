@@ -21,10 +21,14 @@ public sealed partial class CookiesSettingsView : Page
         LoadFromSettings();
         Loaded += async (_, _) =>
         {
-            // cached page shown again: just re-read the keep list (an import may have changed it)
-            if (_loadedOnce) { ReloadSettings(); return; }
-            _loadedOnce = true;
-            await RefreshDomainsAsync();
+            try
+            {
+                // cached page shown again: just re-read the keep list (an import may have changed it)
+                if (_loadedOnce) { ReloadSettings(); return; }
+                _loadedOnce = true;
+                await RefreshDomainsAsync();
+            }
+            catch (Exception ex) { StatusText.Text = ex.Message; }
         };
     }
 
@@ -36,6 +40,7 @@ public sealed partial class CookiesSettingsView : Page
         KeptLabel.Text = ResourceService.Get("Cookies_Kept");
         AvailableSearch.PlaceholderText = KeptSearch.PlaceholderText = ResourceService.Get("Cookies_Search");
         RefreshButton.Content = ResourceService.Get("Cookies_Refresh");
+        IntelligentScanButton.Content = ResourceService.Get("Cookies_IntelligentScan");
         KeepMenuItem.Text = ResourceService.Get("Cookies_MiKeep");
         DeleteMenuItem.Text = ResourceService.Get("Cookies_MiDelete");
         RemoveMenuItem.Text = ResourceService.Get("Cookies_MiRemove");
@@ -73,6 +78,7 @@ public sealed partial class CookiesSettingsView : Page
         if (_loading) return;
         _loading = true;
         RefreshButton.IsEnabled = false;
+        IntelligentScanButton.IsEnabled = false;
         StatusText.Text = ResourceService.Get("Cookies_Scanning");
 
         try
@@ -89,6 +95,38 @@ public sealed partial class CookiesSettingsView : Page
         {
             _loading = false;
             RefreshButton.IsEnabled = true;
+            IntelligentScanButton.IsEnabled = true;
+        }
+    }
+
+    private async void IntelligentScan_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _loading = true;
+        RefreshButton.IsEnabled = false;
+        IntelligentScanButton.IsEnabled = false;
+        StatusText.Text = ResourceService.Get("Cookies_IntelligentScanning");
+
+        try
+        {
+            var found = await Task.Run(CookieService.DetectIntelligentDomains);
+            int added = 0;
+            foreach (var domain in found)
+            {
+                if (_kept.Add(domain))
+                    added++;
+            }
+            if (added > 0)
+                SaveKeepList();
+            RefreshLists();
+            StatusText.Text = ResourceService.Fmt("Cookies_IntelligentResult", found.Count, added);
+        }
+        catch (Exception ex) { StatusText.Text = ex.Message; }
+        finally
+        {
+            _loading = false;
+            RefreshButton.IsEnabled = true;
+            IntelligentScanButton.IsEnabled = true;
         }
     }
 
@@ -114,30 +152,36 @@ public sealed partial class CookiesSettingsView : Page
 
         _loading = true;
         RefreshButton.IsEnabled = false;
+        IntelligentScanButton.IsEnabled = false;
         StatusText.Text = ResourceService.Get("Cookies_Scanning");
         var unavailable = 0;
-        try { unavailable = await Task.Run(() => CookieService.DeleteDomains(domains, kept)); }
+        try
+        {
+            unavailable = await Task.Run(() => CookieService.DeleteDomains(domains, kept));
+            _loading = false; // Release re-entrancy guard before refreshing list
+            await RefreshDomainsAsync();
+            if (unavailable > 0)
+                StatusText.Text = ResourceService.Fmt("Cookies_DeleteUnavailable", unavailable);
+        }
+        catch (Exception ex) { StatusText.Text = ex.Message; }
         finally
         {
             _loading = false;
             RefreshButton.IsEnabled = true;
+            IntelligentScanButton.IsEnabled = true;
         }
-
-        await RefreshDomainsAsync();
-        if (unavailable > 0)
-            StatusText.Text = ResourceService.Fmt("Cookies_DeleteUnavailable", unavailable);
     }
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker(App.MainWindowId) { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        picker.FileTypeFilter.Add(".txt");
-
-        var file = await picker.PickSingleFileAsync();
-        if (file is null) return;
-
         try
         {
+            var picker = new FileOpenPicker(App.MainWindowId) { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+            picker.FileTypeFilter.Add(".txt");
+
+            var file = await picker.PickSingleFileAsync();
+            if (file is null) return;
+
             foreach (var line in File.ReadLines(file.Path))
             {
                 var value = line.Trim();
@@ -155,24 +199,28 @@ public sealed partial class CookiesSettingsView : Page
 
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new FileSavePicker(App.MainWindowId)
-        {
-            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-            SuggestedFileName = "cookies"
-        };
-        picker.FileTypeChoices.Add(ResourceService.Get("Cookies_TextFiles"), [".txt"]);
-
-        var file = await picker.PickSaveFileAsync();
-        if (file is null) return;
-
         try
         {
+            var picker = new FileSavePicker(App.MainWindowId)
+            {
+                SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                SuggestedFileName = "cookies"
+            };
+            picker.FileTypeChoices.Add(ResourceService.Get("Cookies_TextFiles"), [".txt"]);
+
+            var file = await picker.PickSaveFileAsync();
+            if (file is null) return;
+
             File.WriteAllLines(file.Path, _kept.OrderBy(domain => domain, StringComparer.OrdinalIgnoreCase));
         }
         catch (Exception ex) { StatusText.Text = ex.Message; }
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshDomainsAsync();
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        try { await RefreshDomainsAsync(); }
+        catch (Exception ex) { StatusText.Text = ex.Message; }
+    }
     private void Search_TextChanged(object sender, TextChangedEventArgs e) => RefreshLists();
     private void Available_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => Keep_Click(sender, e);
     private void Kept_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => Remove_Click(sender, e);
