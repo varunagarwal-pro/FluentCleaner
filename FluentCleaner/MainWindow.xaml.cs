@@ -1,5 +1,6 @@
 using FluentCleaner.Services;
 using FluentCleaner.Plugins.Apps;
+using FluentCleaner.Plugins.Startup;
 using FluentCleaner.Plugins.Tweaks;
 using FluentCleaner.Views;
 using Microsoft.UI.Xaml;
@@ -24,6 +25,7 @@ public sealed partial class MainWindow : Window
         new(typeof(CleanerPage),  "", "NavCleaner/Content",  "Cleaner", AppIcon),
         new(typeof(TweaksPage),   "", "NavTweaks/Content",   "Tweaks"),
         new(typeof(AppsPage),     "", "NavApps/Content",     "Apps"),
+        new(typeof(StartupPage),  "", "NavStartup/Content",  "Startup"),
         new(typeof(TerminalPage), "", "NavTerminal/Content", "Terminal"),
         new(typeof(CustomPage),   "", "NavCustom/Content",   "Custom"),
     ];
