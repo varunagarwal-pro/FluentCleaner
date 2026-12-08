@@ -97,6 +97,7 @@
     <Compile Include="..\FluentCleaner.Core\Models\FileKeyEntry.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Models\RegKeyEntry.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Models\ScanResult.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Models\StartupEntry.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\CategoryResolver.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\CleaningService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\CookieService.cs" Visible="false" />
@@ -108,6 +109,7 @@
     <Compile Include="..\FluentCleaner.Core\Services\RegistryHelpers.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorTargets.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\StartupScannerService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\UninstallCommandParser.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\Winapp2Parser.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\WinSqlite.cs" Visible="false" />
