@@ -148,6 +148,16 @@ public sealed partial class MainWindow : Window
             item.Click += (_, _) => AddTab(kind);
             NewTabFlyout.Items.Add(item);
         }
+
+        NewTabFlyout.Items.Add(new MenuFlyoutSeparator());
+
+        var settingsItem = new MenuFlyoutItem
+        {
+            Text = Label(SettingsKind),
+            Icon = Icon(SettingsKind).CreateIconElement()
+        };
+        settingsItem.Click += (_, _) => Settings_Click(this, new RoutedEventArgs());
+        NewTabFlyout.Items.Add(settingsItem);
     }
 
     // Settings opens only once; a second click selects the open tab
