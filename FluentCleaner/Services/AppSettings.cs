@@ -45,7 +45,7 @@ public class AppSettings
     public string? Theme             { get; set; }
     public HashSet<string> SelectedEntries { get; set; } = [];
 
-    // Keeps an intentional empty selection distinct from first-run defaults.
+    // so "nothing ticked on purpose" isn't mistaken for a first start
     public bool CleanerSelectionInitialized { get; set; }
 
     [JsonIgnore]
