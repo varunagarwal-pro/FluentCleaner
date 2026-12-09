@@ -29,7 +29,6 @@ public class RegistryItemToDelete
 {
     public string KeyPath { get; set; } = "";       // Full registry path, e.g. "HKCU\Software\Microsoft\Windows\Foo".
     public string? ValueName { get; set; }          // If set, only this named value under KeyPath is deleted.
-    public bool IsDeleteKey => ValueName == null;   // True when the whole key (not just a value) is targeted for deletion.
 
     public override string ToString() =>
         ValueName != null ? $"{KeyPath} → {ValueName}" : KeyPath;

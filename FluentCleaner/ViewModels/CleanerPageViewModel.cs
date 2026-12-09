@@ -1035,11 +1035,10 @@ public partial class CleanerPageViewModel : ObservableObject
             : ResultLines.OrderBy(l => l.Result?.TotalBytes ?? l.SortBytes)
                          .ThenBy(l => l.AppName, StringComparer.OrdinalIgnoreCase)
                          .ToList();
-        for (int i = 0; i < sorted.Count; i++)
-        {
-            int from = ResultLines.IndexOf(sorted[i]);
-            if (from != i) ResultLines.Move(from, i);
-        }
+        // refill instead of Move(): moving the biggest line to the top made the ListView scroll along and hide it
+        ResultLines.Clear();
+        foreach (var line in sorted) ResultLines.Add(line);
+        OnPropertyChanged(nameof(SelectedResultLine));   // Clear() drops the highlight, put it back
     }
 
     private void RebuildVisibleCategories()
