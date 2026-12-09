@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `d936e6f`
+Last synced upstream SHA: `d6e38b8`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -77,3 +77,10 @@ Row rules:
 | 52 | `4e0cce2` | Landing page What it does solar system | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
 | 53 | `16272f2` | New landing page real screenshots, live stars | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
 | 54 | `d936e6f` | New downloads, store + zip equal, fits your PC hint | PORT | DONE | `e0cf89f` | docs/index.html | has:docs/index.html::FluentCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 55 | `a26700c` | Winapp2: 21 new developer tool rules (JetBrains, Playwright, Flutter, Bun, Deno, Kiro, Trae, Qoder) | PORT | DONE | `2c09460` | Winapp2.ini | has:Winapp2.ini::Playwright | docs/UPSTREAM_SYNC_LEDGER.md |
+| 56 | `906a25b` | Add Vietnamese translation for Modern, Classic and Tweaks | PORT | DONE | `2c09460` | FluentCleaner.Classic/Localization/vi.json, FluentCleaner/Plugins/Tweaks/Lang/vi-VN.ini, FluentCleaner/Strings/vi-VN/Resources.resw | has:FluentCleaner/Strings/vi-VN/Resources.resw::Dọn dẹp | docs/UPSTREAM_SYNC_LEDGER.md |
+| 57 | `062f2cd` | Merge PR #293 Vietnamese translation | PORT | DONE | `2c09460` | FluentCleaner.Classic/Localization/vi.json | has:FluentCleaner.Classic/Localization/vi.json::Main_NavCleaner | docs/UPSTREAM_SYNC_LEDGER.md |
+| 58 | `66030de` | Fix hidden top result (results list refill instead of Move) plus comment cleanup | REIMPLEMENT | DONE | `6ca84e3` | FluentCleaner.Core/Services/CategoryResolver.cs | has:FluentCleaner/ViewModels/CleanerPageViewModel.cs::refill instead of Move; sort fix plus AppSettings, CleaningService and ScanResult wording are in 20a43b8; XAML warning-flyout and folder-wrap comments and the CleanerCategoryViewModel brush-cache comment have no counterpart (elements removed by our UI) | docs/UPSTREAM_SYNC_LEDGER.md |
+| 59 | `eb6b7d8` | README numbers table and MainWindow search flyout | PORT | DONE | `2c09460` | README.md, FluentCleaner/MainWindow.xaml, FluentCleaner/MainWindow.xaml.cs | has:FluentCleaner/MainWindow.xaml::SearchFlyout | docs/UPSTREAM_SYNC_LEDGER.md |
+| 60 | `1e7a72c` | Add Vietnamese README (README_VI.md) | PORT | DONE | `2c09460` | README_VI.md, README.md, README_ID.md, README_PL.md | has:README_VI.md::Tiếng Việt | docs/UPSTREAM_SYNC_LEDGER.md |
+| 61 | `d6e38b8` | Merge PR #295 Vietnamese README | PORT | DONE | `2c09460` | README.md | has:README.md::README_VI.md | docs/UPSTREAM_SYNC_LEDGER.md |
