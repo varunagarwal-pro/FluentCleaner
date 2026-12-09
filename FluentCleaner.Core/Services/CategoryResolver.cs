@@ -53,7 +53,7 @@ public static class CategoryResolver
         if (!string.IsNullOrWhiteSpace(entry.Section))
         {
             if (entry.VolumeCache is not null)
-                return new CategoryInfo(entry.Section, 2);
+                return new CategoryInfo(entry.Section!, 2);   // checked above, netstandard2.0 just can't tell
             var section = entry.Section!.Trim();
             return CategoriesByName.TryGetValue(section, out var known)
                 ? known
