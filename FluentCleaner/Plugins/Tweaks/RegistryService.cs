@@ -107,13 +107,14 @@ internal static class RegistryService
         catch { return false; }
     }
 
-    //deletes the key with everything below
+    //deletes the key with everything below (blocked on shallow top-level keys)
     public static bool DeleteKey(Entry entry)
     {
         try
         {
             var (root, path) = Split(entry.Path);
-            if (root == null || path.Length == 0) return false;
+            if (root == null || path.Length == 0 || path.Split('\\', StringSplitOptions.RemoveEmptyEntries).Length < 2)
+                return false;
             root.DeleteSubKeyTree(path, false);
             return true;
         }
@@ -126,7 +127,8 @@ internal static class RegistryService
         try
         {
             var (root, key) = Split(path);
-            using var found = root?.OpenSubKey(key);
+            if (root == null || key.Length == 0) return false;
+            using var found = root.OpenSubKey(key);
             return found != null;
         }
         catch { return false; }

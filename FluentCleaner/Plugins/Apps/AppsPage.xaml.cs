@@ -21,9 +21,13 @@ public sealed partial class AppsPage : Page, ISearchablePage, IPageActions, IRef
 
         Loaded += async (_, _) =>
         {
-            if (_scanned) return;
-            _scanned = true;
-            await ViewModel.ScanAsync();
+            try
+            {
+                if (_scanned) return;
+                _scanned = true;
+                await ViewModel.ScanAsync();
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
     }
 
@@ -35,15 +39,19 @@ public sealed partial class AppsPage : Page, ISearchablePage, IPageActions, IRef
     // can't be undone, so confirm first;list the names, a wrong tick is easier to spot than in a number
     private async void Remove_Click(object sender, RoutedEventArgs e)
     {
-        var picked = ViewModel.Rows.Where(row => row.IsSelected && row.CanRemove)
-                                   .Select(row => row.Name).ToList();
-        if (picked.Count == 0)
+        try
         {
-            ViewModel.StatusText = ResourceService.Get("St_AppsNothingPicked");
-            return;
-        }
+            var picked = ViewModel.Rows.Where(row => row.IsSelected && row.CanRemove)
+                                       .Select(row => row.Name).ToList();
+            if (picked.Count == 0)
+            {
+                ViewModel.StatusText = ResourceService.Get("St_AppsNothingPicked");
+                return;
+            }
 
-        if (await ConfirmAsync(picked)) await ViewModel.RemoveAsync();
+            if (await ConfirmAsync(picked)) await ViewModel.RemoveAsync();
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
     // same dialog for button and right-click
@@ -97,8 +105,12 @@ public sealed partial class AppsPage : Page, ISearchablePage, IPageActions, IRef
         // same confirm as the button
         _removeItem.Click += async (_, _) =>
         {
-            if (_menuRow is not { } row || !row.CanRemove) return;
-            if (await ConfirmAsync([row.Name])) await ViewModel.RemoveOneAsync(row);
+            try
+            {
+                if (_menuRow is not { } row || !row.CanRemove) return;
+                if (await ConfirmAsync([row.Name])) await ViewModel.RemoveOneAsync(row);
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
 
         var copy = new MenuFlyoutItem { Text = ResourceService.Get("MenuCopyAppId/Text") };
@@ -133,7 +145,11 @@ public sealed partial class AppsPage : Page, ISearchablePage, IPageActions, IRef
         flyout.AddItem(ResourceService.Get("St_MenuRefresh"), Refresh);
     }
 
-    public async void Refresh() => await ViewModel.ScanAsync();
+    public async void Refresh()
+    {
+        try { await ViewModel.ScanAsync(); }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
+    }
 
     // protected apps never get ticked
     private void SetAll(bool selected)

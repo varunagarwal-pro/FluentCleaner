@@ -259,9 +259,9 @@
   <!-- ============================================================
        AI EXPLAINER
   ============================================================ -->
-  <data name="AI_ApiError"><value>Groq 接口请求出错：{0}</value></data>
+  <data name="AI_ApiError"><value>{0} 接口请求出错：{1}</value></data>
   <data name="AI_NoResponse"><value>未收到服务返回数据。</value></data>
-  <data name="AI_NetworkError"><value>无法连接 Groq 接口：{0}</value></data>
+  <data name="AI_NetworkError"><value>无法连接 {0} 接口：{1}</value></data>
   <data name="AI_NoKeyShort"><value>未配置 API 密钥，请前往设置 → AI 条目解读。</value></data>
 
   <!-- ============================================================
@@ -318,4 +318,7 @@
   <data name="AppMenuSettings.Text"><value>设置</value></data>
   <data name="AppMenuDonate.Text"><value>支持本项目</value></data>
   <data name="AppMenuUpdates.Text"><value>检查更新</value></data>
+  <data name="Cookies_IntelligentScan"><value>✨ 智能扫描</value></data>
+  <data name="Cookies_IntelligentScanning"><value>正在扫描身份验证和登录 Cookie...</value></data>
+  <data name="Cookies_IntelligentResult"><value>已将 {0} 个登录域名添加到保留列表（共检测到 {1} 个）。</value></data>
 </root>
