@@ -31,10 +31,12 @@ public sealed partial class MainWindow : Window
     ];
 
     private static readonly PageKind StartupKind = NewTabKinds[3];
+    private static readonly PageKind TweaksKind = NewTabKinds[1];
 
-    // Cleaner and Startup are permanent tabs.
+    // Permanent tabs: Cleaner, Settings, Startup, Tweaks.
     private static bool IsPinned(PageKind kind) =>
-        kind.PageType == typeof(CleanerPage) || kind.PageType == typeof(StartupPage);
+        kind.PageType == typeof(CleanerPage) || kind.PageType == typeof(SettingsPage)
+        || kind.PageType == typeof(StartupPage) || kind.PageType == typeof(TweaksPage);
 
     private static readonly PageKind SettingsKind =
         new(typeof(SettingsPage), "", "SettingsTitle/Text", "Settings");
@@ -50,8 +52,11 @@ public sealed partial class MainWindow : Window
         AppMenuSearch.Text = ResourceService.Get("SearchBox/PlaceholderText");        // Queued so the window shows without waiting ~50 ms for the page.
         DispatcherQueue.TryEnqueue(() =>
         {
+            // Alphabetical, Cleaner first and active.
             AddTab(NewTabKinds[0]);
+            AddTab(SettingsKind);
             AddTab(StartupKind);
+            AddTab(TweaksKind);
             Tabs.SelectedIndex = 0;
         });
 
