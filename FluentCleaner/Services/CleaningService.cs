@@ -1,8 +1,10 @@
 using FluentCleaner.Models;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using System.Collections.Concurrent;
 using System.IO.Enumeration;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 namespace FluentCleaner.Services;
 
@@ -12,14 +14,23 @@ namespace FluentCleaner.Services;
    Clean   ; takes the completed ScanResult and does the actual deleting. */
 public class CleaningService
 {
+    private static int MaxConcurrency => Math.Clamp(Environment.ProcessorCount, 4, 16);
+    private static readonly ConcurrentDictionary<string, object> DbLocks = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly PathExpander _expander = new();
 
     // --- Public api --------------------------------------------------
     public Task<ScanResult> AnalyzeAsync(CleanerEntry entry, IProgress<string>? progress = null, CancellationToken token = default)
         => Task.Run(() => Analyze(entry, progress, token), token);
 
-    public Task<(int count, long bytes)> CleanAsync(ScanResult result, IProgress<string>? progress = null, CancellationToken token = default)
-        => Task.Run(() => Clean(result, progress, token), token);
+    public async Task<(int count, long bytes)> CleanAsync(ScanResult result, IProgress<string>? progress = null, CancellationToken token = default)
+    {
+        var outcome = await CleanDetailedAsync(result, progress, token);
+        return (outcome.RemovedCount, outcome.FreedBytes);
+    }
+
+    public Task<CleanOutcome> CleanDetailedAsync(ScanResult result, IProgress<string>? progress = null, CancellationToken token = default)
+        => Task.Run(() => CleanDetailed(result, progress, token), token);
 
     // --- Analyze --------------------------------------------------
 
@@ -45,24 +56,96 @@ public class CleaningService
         // (Firefox Caches alone is ~8600 files)
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var fileKey in entry.FileKeys)
+        if (entry.FileKeys.Count > 1)
         {
-            try
-            {
-                foreach (var file in FindFiles(fileKey, fileExclusions, entryProgress, token))
+            var candidates = new ConcurrentBag<(string File, long Size)>();
+            var lockedCandidates = new ConcurrentBag<(string File, long Size)>();
+            Parallel.ForEach(
+                entry.FileKeys,
+                new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrency, CancellationToken = token },
+                fileKey =>
                 {
-                    if (!seen.Add(file)) continue;
+                    try
+                    {
+                        foreach (var (file, size) in FindFilesWithSize(fileKey, fileExclusions, entryProgress, token))
+                        {
+                            // Guard: never delete browser session/credential files even when cleaning
+                            // multi-FileKey caches (Firefox=18 FileKeys, Edge=24 FileKeys take this branch).
+                            if (IsProtectedBrowserSessionFile(entry, file)) continue;
+                            if (CanDeleteFile(file, out bool notFound))
+                            {
+                                candidates.Add((file, size));
+                            }
+                            else if (!notFound)
+                            {
+                                if (entry.IsCompactionOnly)
+                                    candidates.Add((file, size));
+                                else
+                                    lockedCandidates.Add((file, size));
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch { }
+                });
 
-                    // Skip files that are truly inaccessible (hard lock / no permissions).
-                    var size = TryGetDeletableSize(file);
-                    if (size < 0) continue;
-
-                    result.FilesToDelete.Add(file);
-                    result.TotalBytes += size;
-                }
+            var seenLocked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (file, lockedSize) in lockedCandidates)
+            {
+                if (!seenLocked.Add(file)) continue;
+                result.LockedFiles.Add((file, lockedSize));
+                result.LockedBytes += lockedSize;
             }
-            catch (OperationCanceledException) { throw; }  //cancel must reach the caller, not get swallowed
-            catch { }
+
+            foreach (var (file, size) in candidates)
+            {
+                if (!seen.Add(file)) continue;
+                result.FilesToDelete.Add(file);
+                result.FileSizes[file] = size;
+                result.TotalBytes += size;
+            }
+        }
+        else
+        {
+            foreach (var fileKey in entry.FileKeys)
+            {
+                try
+                {
+                    foreach (var (file, size) in FindFilesWithSize(fileKey, fileExclusions, entryProgress, token))
+                    {
+                        if (!seen.Add(file)) continue;
+
+                        // Guard: never delete browser session/credential files even when cleaning caches.
+                        if (IsProtectedBrowserSessionFile(entry, file)) continue;
+
+                        // Probe deletability; track hard-locked files separately so File Locksmith can surface them.
+                        if (!CanDeleteFile(file, out bool notFound))
+                        {
+                            if (!notFound)
+                            {
+                                if (entry.IsCompactionOnly)
+                                {
+                                    result.FilesToDelete.Add(file);
+                                    result.FileSizes[file] = size;
+                                    result.TotalBytes += size;
+                                }
+                                else
+                                {
+                                    result.LockedFiles.Add((file, size));
+                                    result.LockedBytes += size;
+                                }
+                            }
+                            continue;
+                        }
+
+                        result.FilesToDelete.Add(file);
+                        result.FileSizes[file] = size;
+                        result.TotalBytes += size;
+                    }
+                }
+                catch (OperationCanceledException) { throw; }  //cancel must reach the caller, not get swallowed
+                catch { }
+            }
         }
 
         foreach (var regKey in entry.RegKeys)
@@ -74,11 +157,11 @@ public class CleaningService
         return result;
     }
 
-    /* FileKey path to real folders, then every file in there that matches.
+    /* FileKey path to real folders, then every file in there that matches (with its OS-reported size).
        Patterns get split here upfront so the tree walk only happens once down below. */
-    private IEnumerable<string> FindFiles(FileKeyEntry fileKey, List<ExclusionRule> excluded, IProgress<string>? progress, CancellationToken token = default)
+    private IEnumerable<(string Path, long Size)> FindFilesWithSize(FileKeyEntry fileKey, List<ExclusionRule> excluded, IProgress<string>? progress, CancellationToken token = default)
     {
-        bool recurse = fileKey.Flag is FileKeyFlag.Recurse or FileKeyFlag.RemoveSelf;
+        bool recurse = (fileKey.Flag & (FileKeyFlag.Recurse | FileKeyFlag.RemoveSelf)) != 0;
 
         var patterns = fileKey.Pattern
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -87,56 +170,126 @@ public class CleaningService
         {
             if (!Directory.Exists(dir)) continue;
 
-            foreach (var f in EnumerateFilesSafe(dir, patterns, excluded, recurse, progress, token))
-                if (!IsExcluded(f, excluded) && !IsProtected(f))
-                    yield return f;
+            foreach (var item in EnumerateFilesWithSizeSafe(dir, patterns, excluded, recurse, fileKey.IncludeRegex, fileKey.ExcludeRegex, progress, token, depth: 0))
+                if (!IsExcluded(item.Path, excluded) && !IsProtected(item.Path))
+                    yield return item;
         }
     }
 
-    /* Walks the tree once; lets the OS match files per pattern (FindFirstFile knows about
-       8.3 short-name aliases,we don't). HashSet drops files that match more than one pattern.
-       Reparse points skipped;Windows ships with fun traps like
-     C:\Users\All Users >> C:\ProgramData >> All Users >>....forever */
-    private static IEnumerable<string> EnumerateFilesSafe(string root, string[] patterns, List<ExclusionRule> excluded, bool recurse, IProgress<string>? progress = null, CancellationToken token = default)
+    /* Single-pass OS directory enumeration returning (FullPath, Length) directly from WIN32_FIND_DATA
+       with zero extra FileInfo.Length syscalls. Parallelizes top-level subdirectories at depth 0. */
+    private static IEnumerable<(string Path, long Size)> EnumerateFilesWithSizeSafe(
+        string root,
+        string[] patterns,
+        List<ExclusionRule> excluded,
+        bool recurse,
+        Regex? includeRegex = null,
+        Regex? excludeRegex = null,
+        IProgress<string>? progress = null,
+        CancellationToken token = default,
+        int depth = 0)
     {
-        //Whole-root check:skip an excluded branch before touching anything below it
+        // Whole-root check: skip an excluded branch before touching anything below it
         var scanRoot = root.TrimEnd('\\') + "\\";
         if (excluded.Any(rule => rule.Pattern is null &&
             scanRoot.StartsWith(rule.DirPrefix, StringComparison.OrdinalIgnoreCase)))
             yield break;
 
+        // Directory-level regex pruning: if excludeRegex matches this folder, skip it entirely
+        if (excludeRegex is not null && SafeIsMatch(excludeRegex, scanRoot))
+            yield break;
+
         progress?.Report(root);
 
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in patterns)
-        {
-            IEnumerable<string> files;
-            try { files = Directory.EnumerateFiles(root, p); }
-            catch { files = []; }
-            foreach (var f in files)
-                if (seen.Add(f))   //skip if another pattern already matched this file
-                    yield return f;
-        }
+        bool matchAll = patterns.Length == 0 || patterns.Any(p => p is "*" or "*.*");
+        var subDirs = recurse ? new List<string>() : null;
 
-        if (!recurse) yield break;
-
-        IEnumerable<string> dirs;
-        //!FIX!Skip reparse points (junctions & symlinks);Windows ships with traps like
-        //C:\Users\All Users >> C:\ProgramData >>> All Users >>...forever ;)
-        //Real content is always reachable via the canonical path;no need to follow aliases
+        IEnumerable<(string Path, long Size)>? files = null;
         try
         {
-            dirs = Directory.EnumerateDirectories(root)
-                              .Where(d => (File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0);
+            var enumerable = new FileSystemEnumerable<(string Path, long Size)>(
+                root,
+                (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.Length),
+                new EnumerationOptions
+                {
+                    RecurseSubdirectories = false,
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = 0
+                })
+            {
+                ShouldIncludePredicate = (ref FileSystemEntry entry) =>
+                {
+                    if (entry.IsDirectory)
+                    {
+                        if (recurse && (entry.Attributes & FileAttributes.ReparsePoint) == 0)
+                        {
+                            var fullDir = entry.ToFullPath();
+                            if (excludeRegex is null || !SafeIsMatch(excludeRegex, fullDir.TrimEnd('\\') + "\\"))
+                                subDirs!.Add(fullDir);
+                        }
+                        return false;
+                    }
+                    bool matched = matchAll;
+                    if (!matched)
+                    {
+                        foreach (var p in patterns)
+                        {
+                            if (FileSystemName.MatchesSimpleExpression(p, entry.FileName, ignoreCase: true))
+                            {
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!matched) return false;
+                    if (excludeRegex is not null || includeRegex is not null)
+                    {
+                        var fullPath = entry.ToFullPath();
+                        if (excludeRegex is not null && SafeIsMatch(excludeRegex, fullPath)) return false;
+                        if (includeRegex is not null && !SafeIsMatch(includeRegex, fullPath)) return false;
+                    }
+                    return true;
+                }
+            };
+            files = enumerable.ToList();
         }
-        catch { yield break; }
+        catch { files = []; }
 
-        foreach (var sub in dirs)
+        foreach (var item in files)
+            yield return item;
+
+        if (!recurse || subDirs is null || subDirs.Count == 0) yield break;
+
+        if (depth == 0 && subDirs.Count > 1)
         {
-            token.ThrowIfCancellationRequested(); //one check per folder is enough;no need to go per-file
-            foreach (var f in EnumerateFilesSafe(sub, patterns, excluded, recurse: true, progress, token))
-                yield return f;
+            var bag = new ConcurrentBag<(string Path, long Size)>();
+            Parallel.ForEach(
+                subDirs,
+                new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrency, CancellationToken = token },
+                sub =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    foreach (var item in EnumerateFilesWithSizeSafe(sub, patterns, excluded, recurse: true, includeRegex, excludeRegex, progress, token, depth + 1))
+                        bag.Add(item);
+                });
+            foreach (var item in bag)
+                yield return item;
         }
+        else
+        {
+            foreach (var sub in subDirs)
+            {
+                token.ThrowIfCancellationRequested();
+                foreach (var item in EnumerateFilesWithSizeSafe(sub, patterns, excluded, recurse: true, includeRegex, excludeRegex, progress, token, depth + 1))
+                    yield return item;
+            }
+        }
+    }
+
+    private static bool SafeIsMatch(Regex regex, string input)
+    {
+        try { return regex.IsMatch(input); }
+        catch (RegexMatchTimeoutException) { return false; }
     }
 
     // Checks whether a registry key/value exists before queuing it for deletion
@@ -170,45 +323,128 @@ public class CleaningService
     /* Deletes everything the Analyze phase queued up.
        Files that are in use or already gone get skipped silently;no point in spamming errors. 
      Also returns the count of successfully deleted items and the total bytes freed.*/
-    private (int count, long bytes) Clean(ScanResult result, IProgress<string>? progress, CancellationToken token = default)
+    private CleanOutcome CleanDetailed(ScanResult result, IProgress<string>? progress, CancellationToken token = default)
     {
-        if (result.Entry.VolumeCache is not null) return WinSysCleaner.Clean(result, progress, token);
+        if (result.Entry.VolumeCache is not null)
+        {
+            var (wsCount, wsBytes) = WinSysCleaner.Clean(result, progress, token);
+            return new CleanOutcome(wsCount, wsBytes, new List<LockedFileItem>());
+        }
 
         int count = 0;
         long bytes = 0;
+        var lockedFiles = new List<LockedFileItem>();
+        bool shellRefreshNeeded = ShellNotification.ShouldNotify(result);
+        bool entryRequestsTruncate = result.Entry.FileKeys.Any(fk => (fk.Flag & FileKeyFlag.Truncate) != 0);
         var registryExclusions = BuildRegistryExclusions(result.Entry);
+        var domainsToKeep = AppSettings.Instance.CookieDomainsToKeep;
 
-        foreach (var file in result.FilesToDelete)
+        void CleanSingleFile(string file)
         {
-            token.ThrowIfCancellationRequested(); //stop between files so we never delete half an entry
+            token.ThrowIfCancellationRequested();
             try
             {
+                if (result.Entry.IsCompactionOnly)
+                {
+                    var compactLock = DbLocks.GetOrAdd(file, _ => new object());
+                    lock (compactLock)
+                    {
+                        var vacuum = WinSqlite.VacuumDatabase(file);
+                        if (vacuum.Success)
+                        {
+                            Interlocked.Increment(ref count);
+                            Interlocked.Add(ref bytes, vacuum.ReclaimedBytes);
+                            progress?.Report($"Compacted {Path.GetFileName(file)}: Reclaimed {vacuum.ReclaimedBytes:N0} bytes");
+                        }
+                    }
+                    return;
+                }
+
                 // browser cookie stores with a keep-list don't get deleted as a whole file like winapp2 would
                 // CookieService does the SQL and makes sure we don't fall back to deleting the file
-                var cookieClean = CookieService.TryCleanProtectedStore(
-                    file, AppSettings.Instance.CookieDomainsToKeep);
-                if (cookieClean.Handled)
+                // Serialize SQLite access per database path so concurrent workers never collide.
+                var dbLock = DbLocks.GetOrAdd(file, _ => new object());
+                bool handledCookieStore;
+                lock (dbLock)
                 {
-                    if (cookieClean.Succeeded)
+                    var cookieClean = CookieService.TryCleanProtectedStore(file, domainsToKeep);
+                    handledCookieStore = cookieClean.Handled;
+                    if (handledCookieStore && cookieClean.Succeeded)
                     {
-                        count += cookieClean.CookiesRemoved;
-                        bytes += cookieClean.BytesFreed;
+                        Interlocked.Add(ref count, cookieClean.CookiesRemoved);
+                        Interlocked.Add(ref bytes, cookieClean.BytesFreed);
                         if (cookieClean.CookiesRemoved > 0)
                             progress?.Report(ResourceService.Fmt("Cleaning_CleanedCookies", cookieClean.CookiesRemoved, file));
                     }
-                    continue;
                 }
 
+                if (handledCookieStore)
+                    return;
+
                 var size = new FileInfo(file).Length;
-                // read-only (Go module cache, git objects) would throw, del /f does the same
-                if (File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly))
-                    File.SetAttributes(file, FileAttributes.Normal);
-                File.Delete(file);
-                count++;
-                bytes += size;
-                progress?.Report(ResourceService.Fmt("Prog_Deleted", file));
+
+                // If entry explicitly requested TRUNCATE flag:
+                if (entryRequestsTruncate && TryTruncateFile(file))
+                {
+                    Interlocked.Increment(ref count);
+                    Interlocked.Add(ref bytes, size);
+                    progress?.Report(ResourceService.Fmt("Prog_Truncated", file));
+                    if (ShellNotification.IsShellCacheFile(file))
+                        shellRefreshNeeded = true;
+                    return;
+                }
+
+                try
+                {
+                    // Strip ReadOnly/Hidden/System attributes first so File.Delete does not fail with UnauthorizedAccessException
+                    FileLocksmithService.ClearRestrictiveAttributes(file);
+                    File.Delete(file);
+                    Interlocked.Increment(ref count);
+                    Interlocked.Add(ref bytes, size);
+                    progress?.Report(ResourceService.Fmt("Prog_Deleted", file));
+                    if (ShellNotification.IsShellCacheFile(file))
+                        shellRefreshNeeded = true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Never truncate locked files unless FileKeyFlag.Truncate was explicitly requested.
+                    if (entryRequestsTruncate && TryTruncateFile(file))
+                    {
+                        Interlocked.Increment(ref count);
+                        Interlocked.Add(ref bytes, size);
+                        progress?.Report(ResourceService.Fmt("Prog_Truncated", file));
+                        if (ShellNotification.IsShellCacheFile(file))
+                            shellRefreshNeeded = true;
+                    }
+                    else if (File.Exists(file))
+                    {
+                        lock (lockedFiles)
+                            lockedFiles.Add(new LockedFileItem(file, size, result.Entry.Name, ex.Message));
+                    }
+                }
             }
-            catch { } //in use or already gone; skip silently
+            catch (Exception ex)
+            {
+                if (File.Exists(file))
+                {
+                    long sz = 0;
+                    try { sz = new FileInfo(file).Length; } catch { }
+                    lock (lockedFiles)
+                        lockedFiles.Add(new LockedFileItem(file, sz, result.Entry.Name, ex.Message));
+                }
+            }
+        }
+
+        if (result.FilesToDelete.Count > 1)
+        {
+            Parallel.ForEach(
+                result.FilesToDelete,
+                new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrency, CancellationToken = token },
+                CleanSingleFile);
+        }
+        else if (result.FilesToDelete.Count == 1)
+        {
+            CleanSingleFile(result.FilesToDelete[0]);
         }
 
         foreach (var regItem in result.RegistryToDelete)
@@ -219,21 +455,62 @@ public class CleaningService
                 {
                     count++;
                     progress?.Report(ResourceService.Fmt("Prog_Registry", regItem));
+                    if (!shellRefreshNeeded && ShellNotification.IsShellRegistryKey(regItem.KeyPath))
+                    {
+                        shellRefreshNeeded = true;
+                    }
                 }
             }
             catch { }
         }
 
         // REMOVESELF: prune directories that are now empty
-        foreach (var fk in result.Entry.FileKeys.Where(fk => fk.Flag == FileKeyFlag.RemoveSelf))
+        foreach (var fk in result.Entry.FileKeys.Where(fk => (fk.Flag & FileKeyFlag.RemoveSelf) != 0))
             foreach (var resolved in _expander.ResolvePaths(fk.Path))
                 TryPruneEmptyDirs(resolved);
 
-        // Recycle Bin only: desktop icon stayed full after cleaning until you opened it, so tell Explorer
-        if (result.FilesToDelete.Any(f => f.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase)))
-            SHUpdateRecycleBinIcon();
+            // Windows Shell live notification hook (BleachBit WinShellChangeNotify)
+            // Flushes and refreshes Explorer icon and thumbnail caches without restart
+            if (shellRefreshNeeded)
+            {
+                ShellNotification.RefreshIconCache();
+                progress?.Report(ResourceService.Get("Prog_ShellRefreshed"));
+            }
 
-        return (count, bytes);
+            // Recycle Bin only: desktop icon stayed full after cleaning until you opened it, so tell Explorer
+            if (result.FilesToDelete.Any(f => f.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase)))
+                SHUpdateRecycleBinIcon();
+
+        return new CleanOutcome(count, bytes, lockedFiles);
+    }
+
+    /// <summary>
+    /// Safely truncates an active or locked file to 0 bytes in-place using shared read/write streams.
+    /// Exceeds BleachBit's _truncate_locked_file by preventing handle leakage and bypassing symlinks.
+    /// </summary>
+    public static bool TryTruncateFile(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return false;
+
+        try
+        {
+            var fi = new FileInfo(path);
+            if (fi.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                return false;
+
+            if (fi.IsReadOnly)
+                fi.IsReadOnly = false;
+
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            fs.SetLength(0);
+            fs.Flush(true);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /* Deletes a registry value or key tree. If a REG exclusion sits below the target,
@@ -306,7 +583,7 @@ public class CleaningService
 
     /* Cleans up empty folders left behind by a REMOVESELF clean.
        Order matters: deepest first, so parent directories become empty before we try to delete them.
-       The root folder itself is deleted last if it ends up empty too. */
+       The root folder itself is deleted last if it ends up empty too, unless it is a protected base/env dir. */
     private static void TryPruneEmptyDirs(string path)
     {
         if (!Directory.Exists(path)) return;
@@ -315,15 +592,51 @@ public class CleaningService
             foreach (var sub in Directory.GetDirectories(path, "*", SearchOption.AllDirectories)
                                          .OrderByDescending(d => d.Length))
             {
-                if (Directory.GetFileSystemEntries(sub).Length == 0)
+                if (!IsProtectedRootDirectory(sub) && Directory.GetFileSystemEntries(sub).Length == 0)
                     Directory.Delete(sub);
             }
 
-            //Delete the root folder itself if it's now empty
-            if (Directory.GetFileSystemEntries(path).Length == 0)
+            //Delete the root folder itself if it's now empty and not a protected base/env directory
+            if (!IsProtectedRootDirectory(path) && Directory.GetFileSystemEntries(path).Length == 0)
                 Directory.Delete(path);
         }
         catch { }
+    }
+
+    public static bool IsProtectedRootDirectory(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return true;
+        try
+        {
+            var full = Path.GetFullPath(path).TrimEnd('\\');
+            var root = Path.GetPathRoot(full)?.TrimEnd('\\');
+            if (string.Equals(full, root, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            string[] protectedBases =
+            [
+                Path.GetTempPath(),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            ];
+
+            foreach (var baseDir in protectedBases)
+            {
+                if (string.IsNullOrWhiteSpace(baseDir)) continue;
+                if (string.Equals(full, Path.GetFullPath(baseDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+        catch
+        {
+            return true;
+        }
     }
 
     // --- Helpers --------------------------------------------------
@@ -417,16 +730,30 @@ public class CleaningService
     // Yes, theres a TOCTOU gap between Analyze and Clean;file state can change in between
     // Worst case: we report a slightly off size or try to delete something that moved. Both are caught silently.
     //The goal here is simply to avoid counting files that are already undeletable right now
-    private static long TryGetDeletableSize(string path)
+    private static bool CanDeleteFile(string path, out bool notFound)
     {
         const uint DELETE = 0x00010000;
         const uint FILE_SHARE_ALL = 0x7;   // Read | Write | Delete
         const uint OPEN_EXISTING = 3;
+        const int ERROR_FILE_NOT_FOUND = 2;
+        const int ERROR_PATH_NOT_FOUND = 3;
 
         using var handle = CreateFileW(path, DELETE, FILE_SHARE_ALL,
                                        IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
-        if (handle.IsInvalid) return -1;   // locked; skip!
+        if (!handle.IsInvalid)
+        {
+            notFound = false;
+            return true;
+        }
 
+        int err = Marshal.GetLastWin32Error();
+        notFound = err is ERROR_FILE_NOT_FOUND or ERROR_PATH_NOT_FOUND;
+        return false;
+    }
+
+    private static long TryGetDeletableSize(string path)
+    {
+        if (!CanDeleteFile(path, out _)) return -1;
         try { return new FileInfo(path).Length; }
         catch { return -1; }
     }
@@ -450,10 +777,76 @@ public class CleaningService
         @"\IndexedDB\chrome-extension_",
     };
 
+    // Protect browser session, profile lock, and credential files across ALL non-explicit session/cookie/password rules.
+    private static bool IsExplicitSessionOrCookieRule(CleanerEntry entry) =>
+        entry.Name.Contains("Cookie", StringComparison.OrdinalIgnoreCase) ||
+        entry.Name.Contains("Session", StringComparison.OrdinalIgnoreCase) ||
+        entry.Name.Contains("Password", StringComparison.OrdinalIgnoreCase) ||
+        entry.Name.Contains("Login", StringComparison.OrdinalIgnoreCase) ||
+        entry.Name.Contains("Web Storage", StringComparison.OrdinalIgnoreCase);
+
+    // True when the file is a browser session / credential / profile lock file that must never be deleted by cache/telemetry rules.
+    public static bool IsProtectedBrowserSessionFile(CleanerEntry entry, string filePath)
+    {
+        if (IsExplicitSessionOrCookieRule(entry)) return false;
+
+        var fileName = Path.GetFileName(filePath);
+        if (fileName.Equals("cert9.db", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("key4.db", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("logins.json", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("parent.lock", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("AlternateServices.txt", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("notificationstore.json", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("ClientAuthRememberList.txt", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("SiteSecurityServiceState", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("serviceworker.txt", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("credentialstate.sqlite", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("permissions.sqlite", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("cookies.sqlite", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("sessionstore", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("places.sqlite", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("webappsstore.sqlite", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("storage.sqlite", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("containers.json", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("signedInUser.json", StringComparison.OrdinalIgnoreCase) ||
+            fileName.StartsWith("Login Data", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("QuotaManager", StringComparison.OrdinalIgnoreCase) ||
+            fileName.Equals("ServerCertificate", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (filePath.Contains(@"\security_state\", StringComparison.OrdinalIgnoreCase) ||
+            filePath.Contains(@"\sessionstore-backups\", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Firefox profile storage (IndexedDB, service-worker caches)
+        if (filePath.Contains(@"\Profiles\", StringComparison.OrdinalIgnoreCase) &&
+            filePath.Contains(@"\storage\", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Edge sync and service-worker data
+        if (filePath.Contains(@"\Microsoft\Edge", StringComparison.OrdinalIgnoreCase) &&
+            (filePath.Contains(@"\Sync Data\", StringComparison.OrdinalIgnoreCase) ||
+             filePath.Contains(@"\Storage\ext\", StringComparison.OrdinalIgnoreCase) ||
+             filePath.Contains(@"\Service Worker\", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     // Same list, read-only;lets the Settings page show users exactly what's protected
     public static IReadOnlyList<string> ProtectedPaths => ProtectedSegments;
 
     // True when the path sits under one of the protected segments
+    public static bool IsProtectedPath(string path) => IsProtected(path);
+
     private static bool IsProtected(string path) =>
         ProtectedSegments.Any(s => path.Contains(s, StringComparison.OrdinalIgnoreCase));
 
@@ -501,7 +894,7 @@ public class CleaningService
        this is purely a string-prefix transform. */
     private sealed class PrefixedProgress(string prefix, IProgress<string> inner) : IProgress<string>
     {
-        public void Report(string path) => inner.Report($"{prefix}  ›  {path}");
+        public void Report(string path) => inner.Report($"{prefix}  \u203A  {path}");
     }
 
     // --- P/Invoke -------------------------------------------------
