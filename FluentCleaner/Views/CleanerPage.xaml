@@ -301,6 +301,22 @@
         <!-- ROW 1: DISMISSIBLE OUTCOME / UNDO EXCLUSION INFOBAR                 -->
         <!-- =================================================================== -->
         <Grid Grid.Row="1" Margin="16,0,16,6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- what's new, once after an update; closed it takes no room. Opened by ShowWhatsNewOnce. -->
+            <InfoBar x:Name="UpdateNotice"
+                     Grid.Row="0"
+                     Severity="Informational"
+                     Margin="0,0,0,6">
+                <InfoBar.ActionButton>
+                    <HyperlinkButton x:Uid="BtnWhatsNew" Click="WhatsNew_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <Grid Grid.Row="1">
             <InfoBar IsOpen="{x:Bind ViewModel.BannerOpen, Mode=TwoWay}"
                      Severity="{x:Bind ViewModel.BannerSeverity, Mode=OneWay}"
                      Title="{x:Bind ViewModel.BannerTitle, Mode=OneWay}"
@@ -324,6 +340,7 @@
                         Style="{StaticResource ElectricAccentButtonStyle}"
                         Visibility="{x:Bind ViewModel.CanOfferElevation, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
             </StackPanel>
+            </Grid>
         </Grid>
 
         <!-- =================================================================== -->
