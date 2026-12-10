@@ -89,6 +89,7 @@
     <Compile Include="..\FluentCleaner.Core\Models\FileKeyEntry.cs" Link="Models\FileKeyEntry.cs" />
     <Compile Include="..\FluentCleaner.Core\Models\RegKeyEntry.cs" Link="Models\RegKeyEntry.cs" />
     <Compile Include="..\FluentCleaner.Core\Models\ScanResult.cs" Link="Models\ScanResult.cs" />
+    <Compile Include="..\FluentCleaner.Core\Models\StartupEntry.cs" Link="Models\StartupEntry.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\CategoryResolver.cs" Link="Services\CategoryResolver.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\CustomEntryService.cs" Link="Services\CustomEntryService.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\DetectionService.cs" Link="Services\DetectionService.cs" />
@@ -102,6 +103,7 @@
     <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorService.cs" Link="Services\SqliteCompactorService.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\UninstallCommandParser.cs" Link="Services\UninstallCommandParser.cs" />
     <Compile Include="..\FluentCleaner.Core\Services\LockedFileFilter.cs" Link="Services\LockedFileFilter.cs" />
+    <Compile Include="..\FluentCleaner.Core\Services\StartupScannerService.cs" Link="Services\StartupScannerService.cs" />
   </ItemGroup>
 
   <!-- Localization: every Strings/{lang}/Resources.resw is compiled into the .pri for       -->

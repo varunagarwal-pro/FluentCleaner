@@ -1,5 +1,6 @@
 using FluentCleaner.Services;
 using FluentCleaner.Plugins.Apps;
+using FluentCleaner.Plugins.Startup;
 using FluentCleaner.Plugins.Tweaks;
 using FluentCleaner.Views;
 using Microsoft.UI.Xaml;
@@ -24,9 +25,16 @@ public sealed partial class MainWindow : Window
         new(typeof(CleanerPage),  "", "NavCleaner/Content",  "Cleaner", AppIcon),
         new(typeof(TweaksPage),   "", "NavTweaks/Content",   "Tweaks"),
         new(typeof(AppsPage),     "", "NavApps/Content",     "Apps"),
+        new(typeof(StartupPage),  "", "NavStartup/Content",  "Startup"),
         new(typeof(TerminalPage), "", "NavTerminal/Content", "Terminal"),
         new(typeof(CustomPage),   "", "NavCustom/Content",   "Custom"),
     ];
+
+    private static readonly PageKind StartupKind = NewTabKinds[3];
+
+    // Cleaner and Startup are permanent tabs.
+    private static bool IsPinned(PageKind kind) =>
+        kind.PageType == typeof(CleanerPage) || kind.PageType == typeof(StartupPage);
 
     private static readonly PageKind SettingsKind =
         new(typeof(SettingsPage), "", "SettingsTitle/Text", "Settings");
@@ -40,7 +48,12 @@ public sealed partial class MainWindow : Window
 
         InsiderLabel.Text = AppInfo.InsiderSubtitle;
         AppMenuSearch.Text = ResourceService.Get("SearchBox/PlaceholderText");        // Queued so the window shows without waiting ~50 ms for the page.
-        DispatcherQueue.TryEnqueue(() => AddTab(NewTabKinds[0]));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            AddTab(NewTabKinds[0]);
+            AddTab(StartupKind);
+            Tabs.SelectedIndex = 0;
+        });
 
         //No ~800 ms slide-in for new tabs;they appear with their page, like Terminal
         Tabs.Loaded += (_, _) =>
@@ -79,7 +92,7 @@ public sealed partial class MainWindow : Window
             Header = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
             IconSource = Icon(kind),
             Tag = frame,
-            IsClosable = kind.PageType != typeof(CleanerPage),   // nobody closes the cleaner, the X was just noise
+            IsClosable = !IsPinned(kind),   // nobody closes the cleaner, the X was just noise
             MinWidth = 180,
             MaxWidth = 240
         };
@@ -145,7 +158,15 @@ public sealed partial class MainWindow : Window
                 Text = Label(kind),
                 Icon = Icon(kind).CreateIconElement()
             };
-            item.Click += (_, _) => AddTab(kind);
+            item.Click += (_, _) =>
+            {
+                // Pinned pages already have a tab: select it instead of opening a duplicate.
+                var open = IsPinned(kind)
+                    ? Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is Frame f && f.SourcePageType == kind.PageType)
+                    : null;
+                if (open is not null) Tabs.SelectedItem = open;
+                else AddTab(kind);
+            };
             NewTabFlyout.Items.Add(item);
         }
 
