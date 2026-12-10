@@ -2,46 +2,52 @@
 
 ![Project](https://img.shields.io/badge/Sentinel--Labs-Enterprise-0A66C2?style=flat-square)
 ![Tier](https://img.shields.io/badge/Fork-Tier%20C-blue?style=flat-square)
-![Standard](https://img.shields.io/badge/Branch%20Standard-5--Role-brightgreen?style=flat-square)
+![Standard](https://img.shields.io/badge/Branch%20Standard-Mirror--Only-brightgreen?style=flat-square)
 
 > [!IMPORTANT]
-> This file is the **only** place that defines how FluentCleaner branches relate to each other. It follows the central standard in `Docs/Upstream-Sync-Manual.md` (section 0). If any other document or agent suggests merging `main` into `custom`, or merging upstream straight into `main`, this file wins.
+> This file defines how FluentCleaner branches relate to each other. It follows the central standard in `Docs/Upstream-Sync-Manual.md` (section 0), which wins on any conflict. If another document or agent suggests merging `main` into `custom`, merging upstream into any branch, or opening PRs on `main`, it is wrong.
 
 ## 🧭 Branches
 
-| Branch | Based on | Holds | Moves when upstream updates |
-|---|---|---|---|
-| `upstream-mirror` | `builtbybel/FluentCleaner` `main` | Pristine upstream, zero local commits | Reset to upstream by the sync engine (never by hand) |
-| `custom` | `upstream-mirror` | Every long-lived SentinelLabs customization, including the Startup manager (`feat/startup-manager` is merged into `custom`) | **Rebased onto the new `upstream-mirror`** |
-| `feat/<topic>`, `fix/<topic>` | `upstream-mirror` | One topic each, short-lived | **Rebased onto the new `upstream-mirror`** while it lives |
-| `main` | n/a (integration) | `custom` plus any approved `feat/*` / `fix/*`; the deployable branch | Receives merges, never gives them |
+| Branch | Role | Rules |
+|---|---|---|
+| `upstream-mirror` | **100% pure mirror** of `builtbybel/FluentCleaner` | Fast-forward only, owned by the sync engine. No edits, commits, PRs or merges ever. |
+| `feat/*`, `fix/*`, `perf/*` | Your changes and the PRs to upstream | Based on `upstream-mirror` and rebased onto it whenever it moves. PR accepted → deleted. PR rejected → merged into `custom`, then deleted. |
+| `custom` | **All of your customizations**, including the Startup manager | No PRs. Nothing to do with sync (the engine never reads it). Based on `upstream-mirror`, rebased when it moves. |
+| `main` | Integration; build and publish from here | `upstream-mirror` + topic branches + `custom`, **merged**. Merge commits only: never a direct edit, commit or PR. |
+| *anything else* | Stray | Not allowed; reported and removed by `cli.py prune`. |
 
 ```mermaid
 flowchart TD
-    upstream["builtbybel/FluentCleaner"] -->|reset-only| mirror["upstream-mirror"]
-    mirror -->|base moves on every update| custom["custom"]
-    mirror -->|base moves on every update| feat["feat/* , fix/*"]
-    feat -->|merge| custom
-    custom -->|merge| main["main (integration, deployed)"]
-    feat -->|merge when approved| main
+    upstream["builtbybel/FluentCleaner"] -->|"fast-forward only (engine)"| mirror["upstream-mirror (pure)"]
+    mirror -->|base moves on every update| custom["custom (no PRs)"]
+    mirror -->|base moves on every update| feat["feat/* , fix/* , perf/* (changes + upstream PRs)"]
+    feat -->|"accepted: deleted"| mirror
+    feat -->|"rejected: merge, delete"| custom
+    mirror -->|merge| main["main (merges only)"]
+    feat -->|merge| main
+    custom -->|merge| main
+    main -->|"build, test, publish to D:\\Program\\FluentCleaner"| prod["production"]
 ```
 
 ## 🔒 Rules
 
 > [!WARNING]
-> - **Never merge `main` into `custom` or into any `feat/*` / `fix/*`.** Merge direction is always topic, then `custom`, then `main`.
-> - **Never merge `upstream-mirror` into `custom`, `feat/*` or `main`.** Rebase them onto it instead, so their base moves and `custom` stays "mirror plus our changes only".
-> - **Never commit to `upstream-mirror` or `main` directly.** `main` only receives merge commits.
+> - **Never merge `main` into `custom` or into any topic branch.**
+> - **Never merge upstream or `upstream-mirror` into `custom` or a topic branch.** Rebase them onto it, so `custom` stays "mirror plus our changes only".
+> - **Never commit to, or open a PR on, `upstream-mirror` or `main`.** `main` only receives merge commits.
 > - Resolve conflicts by hand, keeping the stronger of upstream and local behavior (see `UPSTREAM_DIVERGENCE_MAP.md`). Never use `-X ours` / `-X theirs`.
 
 ## 🔄 When `upstream-mirror` updates
 
+The engine fast-forwards the mirror and opens one issue (`[upstream-sync] FluentCleaner: upstream moved...`). Then:
+
 1. Triage the new upstream commits in `UPSTREAM_SYNC_LEDGER.md` (one row per commit, skill `upstream-sync`).
-2. Rebase `custom` onto the new `upstream-mirror`. Resolve each conflict once, keeping local features and taking the upstream change.
-3. Rebase every living `feat/*` / `fix/*` onto the new `upstream-mirror` (or onto `custom` when the topic depends on it, and say so in the branch description).
+2. Topic branches: delete the ones whose upstream PR was accepted, rebase the rest onto the new `upstream-mirror` (merge rejected ones into `custom` first).
+3. Rebase `custom` onto the new `upstream-mirror`. Resolve each conflict once, keeping local features and taking the upstream change.
 4. Build and run `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64`.
-5. Merge `custom` (and approved topics) into `main`, then publish and deploy from `main`.
-6. Push rebased branches with `--force-with-lease` only after explicit approval; never force-push `main`.
+5. Merge `upstream-mirror`, the topic branches and `custom` into `main`, then publish (`dotnet publish -c Release -r win-x64 --self-contained true -p:Platform=x64`) and deploy to `D:\Program\FluentCleaner` from `main`.
+6. Push rebased branches with `--force-with-lease` (ask first); never force-push `main` or `upstream-mirror`.
 
 ## 🧱 Why `feat/startup-manager` lives inside `custom`
 
