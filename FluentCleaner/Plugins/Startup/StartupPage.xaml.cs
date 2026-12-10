@@ -62,10 +62,17 @@ public sealed partial class StartupPage : Page, ISearchablePage, IPageActions, I
     private void KpiDisabled_Click(object sender, RoutedEventArgs e) => ViewModel.StatusFilter = ViewModel.StatusFilter == "Disabled" ? "All" : "Disabled";
     private void KpiMissing_Click(object sender, RoutedEventArgs e) => ViewModel.StatusFilter = ViewModel.StatusFilter == "Missing" ? "All" : "Missing";
 
+    private void CategoryTabs_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (sender.SelectedItem?.Tag is string tab)
+            ViewModel.TabFilter = tab;
+    }
+
     private void ResetFilters_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.SearchQuery = string.Empty;
         ViewModel.CategoryFilter = "All";
+        CategoryTabs.SelectedItem = CategoryTabs.Items[0];
         ViewModel.StatusFilter = "All";
         ViewModel.HideMicrosoft = false;
         ViewModel.GroupBy = "None";
