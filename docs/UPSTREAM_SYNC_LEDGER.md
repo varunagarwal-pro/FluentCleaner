@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `d6e38b8`
+Last synced upstream SHA: `d24cec7`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -84,3 +84,6 @@ Row rules:
 | 59 | `eb6b7d8` | README numbers table and MainWindow search flyout | PORT | DONE | `2c09460` | README.md, FluentCleaner/MainWindow.xaml, FluentCleaner/MainWindow.xaml.cs | has:FluentCleaner/MainWindow.xaml::SearchFlyout | docs/UPSTREAM_SYNC_LEDGER.md |
 | 60 | `1e7a72c` | Add Vietnamese README (README_VI.md) | PORT | DONE | `2c09460` | README_VI.md, README.md, README_ID.md, README_PL.md | has:README_VI.md::Tiếng Việt | docs/UPSTREAM_SYNC_LEDGER.md |
 | 61 | `d6e38b8` | Merge PR #295 Vietnamese README | PORT | DONE | `2c09460` | README.md | has:README.md::README_VI.md | docs/UPSTREAM_SYNC_LEDGER.md |
+| 62 | `90454c8` | WinUI Unleashed: lighter look (Mica card, no divider lines, frameless tabs, no list slide-in), Website link, new landing shots | REIMPLEMENT | DONE | `cad8011` | FluentCleaner/App.xaml, FluentCleaner/MainWindow.xaml, FluentCleaner/MainWindow.xaml.cs, FluentCleaner/Plugins/Apps/AppsPage.xaml, FluentCleaner/Plugins/Tweaks/TweaksPage.xaml, FluentCleaner/Views/CleanerPage.xaml, FluentCleaner/Views/SettingsPage.xaml, FluentCleaner/Views/Settings/AboutSettingsPage.xaml.cs | has:FluentCleaner/App.xaml::ShellDetailBrush; kept local: GitHub link next to Website (AppLinks.GitHub, GitHub_Click, Link_GitHub), try/catch click handlers, Enterprise card layout of CleanerPage (only the results-header hairline was removed there); SelectedCount removed upstream is unused locally (dead code); ShowWhatsNewOnce exists upstream but not locally (older divergence, not part of this commit) | docs/UPSTREAM_SYNC_LEDGER.md |
+| 63 | `969c7b6` | Merge of upstream main (Vietnamese README commits already synced in rows 60 and 61) | PORT | DONE | `cad8011` | README.md | merge commit with no changes of its own (combined diff is empty); content covered by rows 60, 61 and 62 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 64 | `d24cec7` | Settings read once (no repeated AppSettings.Reload), imported post-clean commands stay off, single-entry cancel honours the cancellation token, SettingsPageViewModel no longer refreshes twice | REIMPLEMENT | DONE | `cad8011` | FluentCleaner/App.xaml.cs, FluentCleaner/Services/AppSettings.cs, FluentCleaner/ViewModels/CleanerPageViewModel.cs, FluentCleaner/ViewModels/SettingsPageViewModel.cs, FluentCleaner/Views/CleanerPage.xaml.cs | has:FluentCleaner/ViewModels/CleanerPageViewModel.cs::CancellationToken token; kept local: PostCleanEnabled guard is stronger (also clears PostCleanCommands, DPAPI key protection); AppSettings.Reload removal is safe because the static constructor already loads Instance | docs/UPSTREAM_SYNC_LEDGER.md |
