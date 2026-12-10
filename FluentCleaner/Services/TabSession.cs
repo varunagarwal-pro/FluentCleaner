@@ -17,15 +17,23 @@ public static class TabSession
 
     public static IEnumerable<PageKind> ToRestore()
     {
-        //the cleaner always comes first, it's the tab without an X
-        yield return PluginCatalog.Cleaner;
+        // Pinned tabs always open first in alphabetical order: Cleaner, Settings, Startup, Tweaks
+        var pinned = new List<PageKind>();
+        foreach (var key in new[] { "Cleaner", "Settings", "Startup", "Tweaks" })
+        {
+            if (PluginCatalog.Find(key) is { } k && PluginCatalog.IsOn(k))
+                pinned.Add(k);
+        }
+        foreach (var k in pinned)
+            yield return k;
+
         if (!AppSettings.Instance.RestoreTabs) yield break;
 
-        bool cleanerDone = false;
+        var seenPinned = new HashSet<PageKind>(pinned);
         foreach (var key in AppSettings.Instance.OpenTabs)
         {
             if (PluginCatalog.Find(key) is not { } kind || !PluginCatalog.IsOn(kind)) continue;   //gone or switched off
-            if (kind == PluginCatalog.Cleaner && !cleanerDone) { cleanerDone = true; continue; }  //that one's open already
+            if (seenPinned.Remove(kind)) continue;  //that one's open already
             yield return kind;
         }
     }
