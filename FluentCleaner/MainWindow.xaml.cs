@@ -11,6 +11,12 @@ namespace FluentCleaner;
 
 public sealed partial class MainWindow : Window
 {
+    private static bool IsPinned(PageKind kind) =>
+        kind.PageType == typeof(CleanerPage) ||
+        kind.PageType == typeof(SettingsPage) ||
+        kind.PageType == typeof(StartupPage) ||
+        kind.PageType == typeof(TweaksPage);
+
     public MainWindow()
     {
         InitializeComponent();
@@ -22,8 +28,9 @@ public sealed partial class MainWindow : Window
 
         DispatcherQueue.TryEnqueue(() =>                                          //queued: window shows ~50 ms sooner
         {
-            int i = 0;                                                            //cleaner + last time's tabs:
+            int i = 0;                                                            //pinned + last time's tabs:
             foreach (var kind in TabSession.ToRestore()) AddTab(kind, lazy: i++ > 0);  //cleaner now, the rest on first click
+            Tabs.SelectedIndex = 0;
         });
         Closed += (_, _) => TabSession.Save(Tabs.TabItems.OfType<TabViewItem>()  //remember open tabs for next start
                                 .Select(t => PageTypeOf(t.Tag as Frame)).OfType<Type>());
@@ -57,8 +64,7 @@ public sealed partial class MainWindow : Window
             Header = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
             IconSource = Icon(kind),
             Tag = frame,
-            // the first cleaner stays, its X was just noise. a second one from "+" can go again
-            IsClosable = kind.PageType != typeof(CleanerPage) || Tabs.TabItems.Count > 0,
+            IsClosable = !IsPinned(kind) || Tabs.TabItems.OfType<TabViewItem>().Any(t => PageTypeOf(t.Tag as Frame) == kind.PageType),
             MinWidth = 180,
             MaxWidth = 240
         };
@@ -116,7 +122,15 @@ public sealed partial class MainWindow : Window
                 Text = PluginCatalog.Label(kind),
                 Icon = Icon(kind).CreateIconElement()
             };
-            item.Click += (_, _) => AddTab(kind);
+            item.Click += (_, _) =>
+            {
+                // Pinned pages already have a tab: select it instead of opening a duplicate.
+                var open = IsPinned(kind)
+                    ? Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is Frame f && f.SourcePageType == kind.PageType)
+                    : null;
+                if (open is not null) Tabs.SelectedItem = open;
+                else AddTab(kind);
+            };
             NewTabFlyout.Items.Add(item);
         }
 
