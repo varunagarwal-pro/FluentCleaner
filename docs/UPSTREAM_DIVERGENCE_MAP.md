@@ -9,6 +9,7 @@ Path convention: local paths are relative to the project root; the checker match
 1. An upstream commit is a lesson plus a patch. If the patch does not fit, apply the lesson.
 2. This repo's architecture wins every conflict.
 3. Local-only features (section 4) are never deleted or weakened by a merge.
+4. Branches: see `docs/BRANCHING_STRATEGY.md`. Upstream is never merged into a working branch; `custom` and every `feat/*` are rebased onto `upstream-mirror`, and `main` only receives merges from `custom` / `feat/*`. Never merge `main` into `custom`.
 
 ## 2. Translation table
 | Upstream concept (upstream path) | Local equivalent (local path) | Notes and pitfalls | Tag |
@@ -33,6 +34,7 @@ Path convention: local paths are relative to the project root; the checker match
 - `FluentCleaner/Views/FileLocksmithDialog.xaml(.cs)` & `FluentCleaner/Services/FileLocksmithService.cs` (PR #261)
 - `FluentCleaner.Core/Services/SqliteCompactorService.cs` & `SqliteCompactorTargets.cs`
 - `FluentCleaner.Core/Services/LockedFileFilter.cs`
+- `FluentCleaner/Plugins/Startup/*` & `FluentCleaner.Core/Services/StartupScannerService.cs` & `FluentCleaner.Core/Models/StartupEntry.cs` (Startup manager; merged into `custom`)
 - `FluentCleaner/WindowsSystemRules.ini`
 - `FluentCleaner/ViewModels/CleanerPageViewModel.cs` (`DonutChart` byte buckets, `CatalogueCount`, `CleanHistory`, `_suppressSave`)
 - `FluentCleaner.Tests/AuditRemediationTests.cs` & `FluentCleaner.Tests/UpstreamWinsysTests.cs`
