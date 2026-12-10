@@ -53,6 +53,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
                 if (_loaded) return;
                 _loaded = true;
 
+                ShowWhatsNewOnce();   // before the load, which saves a first run's selection
                 var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
                 if (paths.Count == 0) paths.Add(System.IO.Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"));
                 await ViewModel.LoadWinapp2Async(paths);
@@ -87,6 +88,34 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
     {
         if (args.WindowActivationState != WindowActivationState.Deactivated && _loaded && !ViewModel.IsBusy)
             _ = ViewModel.RefreshRunningProcessesAsync();
+    }
+
+    // Once after an update. A fresh install has no saved selection yet and gets nothing.
+    // Saved right away, so the bar doesn't come back if someone just ignores it.
+    private void ShowWhatsNewOnce()
+    {
+        var settings = AppSettings.Instance;
+        var now = AppInfo.VersionString;
+        if (settings.ModernLastVersion == now) return;
+
+        if (settings.ModernLastVersion is not null || settings.HasSavedCleanerSelection)
+        {
+            UpdateNotice.Message = ResourceService.Fmt("St_UpdatedTo", now);
+            UpdateNotice.IsOpen = true;
+        }
+
+        settings.ModernLastVersion = now;
+        settings.Save();
+    }
+
+    private async void WhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            UpdateNotice.IsOpen = false;
+            await AppLinks.OpenAsync(AppLinks.LatestRelease);
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
     }
 
     private void UpdateDonutChart()
