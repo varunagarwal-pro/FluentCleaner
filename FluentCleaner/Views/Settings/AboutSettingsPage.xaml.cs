@@ -28,6 +28,7 @@ public sealed partial class AboutSettingsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e) => ViewModel = (SettingsPageViewModel)e.Parameter;
 
     private async void Link_GitHub(object sender, RoutedEventArgs e)     { try { await AppLinks.OpenAsync(AppLinks.GitHub); } catch { } }
+    private async void Link_Website(object sender, RoutedEventArgs e)    { try { await AppLinks.OpenAsync(AppLinks.Site); } catch { } }
     private async void Link_Issues(object sender, RoutedEventArgs e)     { try { await AppLinks.OpenAsync(AppLinks.Issues); } catch { } }
     private async void Link_Faq(object sender, RoutedEventArgs e)        { try { await AppLinks.OpenAsync(AppLinks.Faq); } catch { } }
 

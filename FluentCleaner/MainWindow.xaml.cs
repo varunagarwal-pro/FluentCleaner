@@ -208,6 +208,12 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
     }
 
+    private async void Website_Click(object sender, RoutedEventArgs e)
+    {
+        try { await AppLinks.OpenAsync(AppLinks.Site); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+    }
+
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         try { await AppLinks.OpenAsync(AppLinks.CreateUpdateUrl("modern", AppInfo.VersionString)); }

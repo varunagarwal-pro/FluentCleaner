@@ -101,8 +101,6 @@ public class AppSettings
     public string ModernSchedulerTime { get; set; } = "03:00";
     public bool ModernSchedulerShutdownAfter { get; set; }
 
-    // true once the user dismisses the startup donation tip
-
     // UI language override; "" = follow Windows, "en-US" / "de-DE" = forced
     public string Language { get; set; } = "";
 

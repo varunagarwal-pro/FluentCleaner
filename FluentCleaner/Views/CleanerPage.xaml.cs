@@ -53,7 +53,6 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
                 if (_loaded) return;
                 _loaded = true;
 
-                AppSettings.Reload();
                 var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
                 if (paths.Count == 0) paths.Add(System.IO.Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"));
                 await ViewModel.LoadWinapp2Async(paths);

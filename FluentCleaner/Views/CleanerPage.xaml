@@ -874,11 +874,6 @@
                         </StackPanel>
                     </Grid>
 
-                    <Border Grid.Row="1"
-                            VerticalAlignment="Bottom"
-                            Height="1"
-                            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
                     <!-- BODY A: READY / WELCOME STATE -->
                     <StackPanel Grid.Row="2"
                                 HorizontalAlignment="Center"

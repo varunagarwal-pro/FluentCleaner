@@ -96,6 +96,9 @@
                         <HyperlinkButton x:Uid="BtnGitHub"
                                          Click="Link_GitHub"
                                          FontSize="13" />
+                        <HyperlinkButton x:Uid="BtnWebsite"
+                                         Click="Link_Website"
+                                         FontSize="13" />
                         <HyperlinkButton x:Uid="BtnReportIssue"
                                          Click="Link_Issues"
                                          FontSize="13" />

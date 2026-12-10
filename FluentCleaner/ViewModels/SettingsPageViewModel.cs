@@ -66,7 +66,7 @@ public partial class SettingsPageViewModel : ObservableObject
 
     private bool _refreshing;
 
-    public SettingsPageViewModel() => Refresh();
+    // no Refresh() in a ctor here: SettingsPage does it on Loaded, twice was the same work again
 
     // --- Theme ----------------------------------------------------------------
 
