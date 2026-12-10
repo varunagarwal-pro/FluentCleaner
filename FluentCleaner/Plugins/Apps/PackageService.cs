@@ -132,7 +132,8 @@ if (Get-AppxPackage -ErrorAction Stop | Where-Object { $_.PackageFamilyName -eq 
         var exited = Task.Run(() => process.WaitForExit(timeout));
         if (!await exited)
         {
-            try { process.Kill(); } catch { }
+            try { process.Kill(entireProcessTree: true); } catch { }
+            try { await Task.WhenAll(output, error); } catch { }
             throw new TimeoutException(Loc.Get("Apps_Timeout"));
         }
         var text = await output;

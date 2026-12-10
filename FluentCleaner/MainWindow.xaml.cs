@@ -51,6 +51,8 @@ public sealed partial class MainWindow : Window
 
         SizeChanged += (_, _) => UpdateCaptionInset();
         UpdateCaptionInset();
+
+        AppWindow.Closing += (_, _) => Environment.Exit(0);
     }
 
     // --- Tabs -----------------------------------------------------------------
@@ -146,6 +148,16 @@ public sealed partial class MainWindow : Window
             item.Click += (_, _) => AddTab(kind);
             NewTabFlyout.Items.Add(item);
         }
+
+        NewTabFlyout.Items.Add(new MenuFlyoutSeparator());
+
+        var settingsItem = new MenuFlyoutItem
+        {
+            Text = Label(SettingsKind),
+            Icon = Icon(SettingsKind).CreateIconElement()
+        };
+        settingsItem.Click += (_, _) => Settings_Click(this, new RoutedEventArgs());
+        NewTabFlyout.Items.Add(settingsItem);
     }
 
     // Settings opens only once; a second click selects the open tab
@@ -158,14 +170,29 @@ public sealed partial class MainWindow : Window
         else AddTab(SettingsKind);
     }
 
-    private async void Donate_Click(object sender, RoutedEventArgs e) =>
-        await AppLinks.OpenAsync(AppLinks.Donate);
+    private async void Donate_Click(object sender, RoutedEventArgs e)
+    {
+        try { await AppLinks.OpenAsync(AppLinks.Donate); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+    }
 
-    private async void Website_Click(object sender, RoutedEventArgs e) =>
-        await AppLinks.OpenAsync(AppLinks.Site);
+    private async void GitHub_Click(object sender, RoutedEventArgs e)
+    {
+        try { await AppLinks.OpenAsync(AppLinks.GitHub); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+    }
 
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
-        await AppLinks.OpenAsync(AppLinks.CreateUpdateUrl("modern", AppInfo.VersionString));
+    private async void Website_Click(object sender, RoutedEventArgs e)
+    {
+        try { await AppLinks.OpenAsync(AppLinks.Site); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        try { await AppLinks.OpenAsync(AppLinks.CreateUpdateUrl("modern", AppInfo.VersionString)); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+    }
 
     // --- App menu (∨) -----------------------------------------------------------
 

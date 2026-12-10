@@ -114,7 +114,13 @@
                                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                                     </MenuFlyoutItem.Icon>
                                 </MenuFlyoutItem>
-                                <!-- "Website" in every language, globe in accent color -->
+                                <!-- "GitHub" and "Website" in every language, star and globe in accent color -->
+                                <MenuFlyoutItem Text="GitHub" Click="GitHub_Click">
+                                    <MenuFlyoutItem.Icon>
+                                        <FontIcon Glyph="&#xE734;"
+                                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
                                 <MenuFlyoutItem Text="Website" Click="Website_Click">
                                     <MenuFlyoutItem.Icon>
                                         <FontIcon Glyph="&#xE774;"
