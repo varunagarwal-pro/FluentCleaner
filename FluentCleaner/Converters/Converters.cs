@@ -18,6 +18,16 @@ public partial class BoolToChevronConverter : IValueConverter
         throw new NotImplementedException();
 }
 
+/// <summary>Converts a bool to Visible when true, Collapsed when false.</summary>
+public partial class BoolToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        value is true ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        (Visibility)value == Visibility.Visible;
+}
+
 /// <summary>Converts a bool to Collapsed when true, Visible when false.</summary>
 public partial class InverseBoolToVisibilityConverter : IValueConverter
 {

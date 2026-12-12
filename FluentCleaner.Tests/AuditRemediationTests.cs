@@ -271,7 +271,7 @@ public class AuditRemediationTests
 
         var items = settingsNav.Elements().Where(e => e.Name.LocalName == "ListViewItem").ToList();
         var generalIndex = items.FindIndex(e => (string?)e.Attribute("Tag") == "General");
-        Assert.Equal(3, generalIndex);
+        Assert.Equal(2, generalIndex);
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public class AuditRemediationTests
         var csPath = Path.Combine(appDir, "Views", "SettingsPage.xaml.cs");
         var code = File.ReadAllText(csPath);
 
-        Assert.Contains("SettingsNav.SelectedIndex = 3;", code);
+        Assert.Contains("SettingsNav.SelectedIndex = 2;", code);
         Assert.Contains("SectionFrame is null", code);
     }
 }
