@@ -101,6 +101,7 @@
     <Compile Include="..\FluentCleaner.Core\Services\CookieService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\CustomEntryService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\DetectionService.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\IntelligentDomains.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\LockedFileFilter.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\PathExpander.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\ProcessDetectionService.cs" Visible="false" />

@@ -2,7 +2,9 @@ using FluentCleaner.Models;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using System.Collections.Concurrent;
+#if NET
 using System.IO.Enumeration;
+#endif
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
@@ -25,7 +27,7 @@ public interface ICleanerHost
    Clean   ; takes the completed ScanResult and does the actual deleting. */
 public class CleaningService(ICleanerHost host)
 {
-    private static int MaxConcurrency => Math.Clamp(Environment.ProcessorCount, 4, 16);
+    private static int MaxConcurrency => Math.Min(16, Math.Max(4, Environment.ProcessorCount));
     private static readonly ConcurrentDictionary<string, object> DbLocks = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly PathExpander _expander = new();
@@ -216,6 +218,7 @@ public class CleaningService(ICleanerHost host)
         var subDirs = recurse ? new List<string>() : null;
 
         IEnumerable<(string Path, long Size)>? files = null;
+#if NET
         try
         {
             var enumerable = new FileSystemEnumerable<(string Path, long Size)>(
@@ -265,6 +268,36 @@ public class CleaningService(ICleanerHost host)
             files = enumerable.ToList();
         }
         catch { files = []; }
+#else
+        try
+        {
+            if (recurse)
+            {
+                foreach (var dir in Directory.EnumerateDirectories(root))
+                {
+                    try
+                    {
+                        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
+                        if (excludeRegex is null || !SafeIsMatch(excludeRegex, dir.TrimEnd('\\') + "\\"))
+                            subDirs!.Add(dir);
+                    }
+                    catch { }
+                }
+            }
+            var list = new List<(string Path, long Size)>();
+            foreach (var pat in matchAll ? new[] { "*" } : patterns)
+            {
+                foreach (var f in Directory.EnumerateFiles(root, pat, SearchOption.TopDirectoryOnly))
+                {
+                    if (excludeRegex is not null && SafeIsMatch(excludeRegex, f)) continue;
+                    if (includeRegex is not null && !SafeIsMatch(includeRegex, f)) continue;
+                    try { list.Add((f, new FileInfo(f).Length)); } catch { }
+                }
+            }
+            files = list;
+        }
+        catch { files = []; }
+#endif
 
         foreach (var item in files)
             yield return item;
@@ -345,7 +378,9 @@ public class CleaningService(ICleanerHost host)
         int count = 0;
         long bytes = 0;
         var lockedFiles = new List<LockedFileItem>();
+#if NET
         bool shellRefreshNeeded = ShellNotification.ShouldNotify(result);
+#endif
         bool entryRequestsTruncate = result.Entry.FileKeys.Any(fk => (fk.Flag & FileKeyFlag.Truncate) != 0);
         var registryExclusions = BuildRegistryExclusions(result.Entry);
         var domainsToKeep = host.CookieDomainsToKeep;
@@ -399,21 +434,25 @@ public class CleaningService(ICleanerHost host)
                     Interlocked.Increment(ref count);
                     Interlocked.Add(ref bytes, size);
                     progress?.Report(host.DeletedFile(file));
+#if NET
                     if (ShellNotification.IsShellCacheFile(file))
                         shellRefreshNeeded = true;
+#endif
                     return;
                 }
 
                 try
                 {
                     // Strip ReadOnly/Hidden/System attributes first so File.Delete does not fail with UnauthorizedAccessException
-                    FileLocksmithService.ClearRestrictiveAttributes(file);
+                    ClearRestrictiveAttributes(file);
                     File.Delete(file);
                     Interlocked.Increment(ref count);
                     Interlocked.Add(ref bytes, size);
                     progress?.Report(host.DeletedFile(file));
+#if NET
                     if (ShellNotification.IsShellCacheFile(file))
                         shellRefreshNeeded = true;
+#endif
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -422,8 +461,10 @@ public class CleaningService(ICleanerHost host)
                         Interlocked.Increment(ref count);
                         Interlocked.Add(ref bytes, size);
                         progress?.Report(host.DeletedFile(file));
+#if NET
                         if (ShellNotification.IsShellCacheFile(file))
                             shellRefreshNeeded = true;
+#endif
                     }
                     else if (File.Exists(file))
                     {
@@ -464,10 +505,12 @@ public class CleaningService(ICleanerHost host)
                 {
                     count++;
                     progress?.Report(host.DeletedRegistry(regItem.ToString()));
+#if NET
                     if (!shellRefreshNeeded && ShellNotification.IsShellRegistryKey(regItem.KeyPath))
                     {
                         shellRefreshNeeded = true;
                     }
+#endif
                 }
             }
             catch { }
@@ -478,6 +521,7 @@ public class CleaningService(ICleanerHost host)
             foreach (var resolved in _expander.ResolvePaths(fk.Path))
                 TryPruneEmptyDirs(resolved);
 
+#if NET
         // Windows Shell live notification hook (BleachBit WinShellChangeNotify)
         // Flushes and refreshes Explorer icon and thumbnail caches without restart
         if (shellRefreshNeeded)
@@ -485,6 +529,7 @@ public class CleaningService(ICleanerHost host)
             ShellNotification.RefreshIconCache();
             progress?.Report(ResourceService.Get("Prog_ShellRefreshed"));
         }
+#endif
 
             // Recycle Bin only: desktop icon stayed full after cleaning until you opened it, so tell Explorer
             if (result.FilesToDelete.Any(f => f.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase)))
@@ -520,6 +565,17 @@ public class CleaningService(ICleanerHost host)
         {
             return false;
         }
+    }
+
+    private static void ClearRestrictiveAttributes(string path)
+    {
+        try
+        {
+            var attrs = File.GetAttributes(path);
+            if ((attrs & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
+                File.SetAttributes(path, FileAttributes.Normal);
+        }
+        catch { }
     }
 
     /* Deletes a registry value or key tree. If a REG exclusion sits below the target,
@@ -905,3 +961,10 @@ public class CleaningService(ICleanerHost host)
     [DllImport("shell32.dll")]
     private static extern void SHUpdateRecycleBinIcon();
 }
+
+public sealed record LockedFileItem(string FilePath, long SizeBytes, string EntryName, string Reason)
+{
+    public string FormattedSize => ScanResult.FormatBytes(SizeBytes);
+}
+
+public sealed record CleanOutcome(int RemovedCount, long FreedBytes, List<LockedFileItem> LockedFiles);
