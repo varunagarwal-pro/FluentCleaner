@@ -6,11 +6,6 @@ using Microsoft.Win32.SafeHandles;
 
 namespace FluentCleaner.Services;
 
-public sealed record LockedFileItem(string FilePath, long SizeBytes, string EntryName, string Reason)
-{
-    public string FormattedSize => FluentCleaner.Models.ScanResult.FormatBytes(SizeBytes);
-}
-
 public sealed class LockingProcessGroup
 {
     public int ProcessId { get; }
@@ -38,8 +33,6 @@ public sealed class LockingProcessGroup
     public string SummaryText => $"{FileCount:N0} locked {(FileCount == 1 ? "file" : "files")} · {FluentCleaner.Models.ScanResult.FormatBytes(TotalBytes)} · PID {ProcessId}";
     public bool   CanClose    => !IsSystemProtected;
 }
-
-public sealed record CleanOutcome(int RemovedCount, long FreedBytes, List<LockedFileItem> LockedFiles);
 
 /// <summary>
 /// PowerToys File Locksmith-style locked-file analyzer and unlocker.

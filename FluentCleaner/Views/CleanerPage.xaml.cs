@@ -546,6 +546,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private async Task<bool> CheckRunningBrowsersAsync(IEnumerable<CleanerEntryViewModel>? selectedEntries = null)
     {
+        if (AppSettings.Instance.HideWarnings) return true;
         var active = (selectedEntries ?? ViewModel.Categories.SelectMany(c => c.Entries).Where(e => e.IsSelected)).ToList();
         if (active.Count == 0)
             return true;
@@ -577,8 +578,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     private async Task<bool> ConfirmWarningsAsync(IReadOnlyList<string> warnings)
     {
-        if (warnings.Count == 0)
-            return true;
+        if (warnings.Count == 0 || AppSettings.Instance.HideWarnings) return true;
 
         var dialog = new ContentDialog
         {
@@ -744,7 +744,6 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         e.Handled = true;
     }
 }
-
 /// <summary>Tree chevron: collapsed points right, expanded points down.</summary>
 public partial class BoolToChevronConverter : IValueConverter
 {

@@ -5,7 +5,20 @@ using Windows.UI;
 
 namespace FluentCleaner.Converters;
 
-/// <summary>Converts a bool to Visible or Collapsed.</summary>
+// bool -> Visibility needs no converter, x:Bind does that on its own.
+// a string can't, so this one stays
+
+/// <summary>Tree chevron: collapsed points right, expanded points down.</summary>
+public partial class BoolToChevronConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language) =>
+        ((char)(value is true ? 0xE70D : 0xE76C)).ToString();
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
+        throw new NotImplementedException();
+}
+
+/// <summary>Converts a bool to Visible when true, Collapsed when false.</summary>
 public partial class BoolToVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language) =>

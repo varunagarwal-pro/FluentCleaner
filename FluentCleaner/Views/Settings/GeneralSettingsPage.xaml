@@ -93,6 +93,52 @@
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="18,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="RestoreTabsLabel" x:Uid="LblRestoreTabs" FontWeight="SemiBold" />
+                            <TextBlock x:Uid="LblRestoreTabsDesc"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Style="{StaticResource CaptionTextBlockStyle}" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1"
+                                      IsOn="{x:Bind ViewModel.RestoreTabs, Mode=TwoWay}"
+                                      AutomationProperties.LabeledBy="{x:Bind RestoreTabsLabel}"
+                                      OnContent="" OffContent=""
+                                      MinWidth="0" Margin="0,0,-8,0"
+                                      VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="18,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="HideWarningsLabel" x:Uid="LblHideWarnings" FontWeight="SemiBold" />
+                            <TextBlock x:Uid="LblHideWarningsDesc"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1"
+                                      IsOn="{x:Bind ViewModel.HideWarnings, Mode=TwoWay}"
+                                      AutomationProperties.LabeledBy="{x:Bind HideWarningsLabel}"
+                                      OnContent="" OffContent=""
+                                      MinWidth="0" Margin="0,0,-8,0"
+                                      VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="18,14">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -135,13 +181,11 @@
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
                     <ProgressRing Width="14" Height="14"
                                   IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                                  Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay,
-                                      Converter={StaticResource BoolToVisibilityConverter}}" />
+                                  Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                     <TextBlock x:Uid="LblDownloading" FontSize="11"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                VerticalAlignment="Center"
-                               Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay,
-                                   Converter={StaticResource BoolToVisibilityConverter}}" />
+                               Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                 </StackPanel>
 
                 <!-- Database list card -->
@@ -177,8 +221,7 @@
                                     Grid.Column="2"
                                     Command="{x:Bind ViewModel.DownloadLatestCommand}"
                                     HorizontalAlignment="Right"
-                                    Visibility="{x:Bind ViewModel.EnableWinapp2, Mode=OneWay,
-                                        Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    Visibility="{x:Bind ViewModel.EnableWinapp2, Mode=OneWay}" />
 
                             <ToggleSwitch Grid.Column="3"
                                           IsOn="{x:Bind ViewModel.EnableWinapp2, Mode=TwoWay}"
@@ -227,12 +270,10 @@
                                         HorizontalAlignment="Right" Spacing="6">
                                 <Button x:Uid="BtnDownloadWinapp3"
                                         Command="{x:Bind ViewModel.DownloadWinapp3Command}"
-                                        Visibility="{x:Bind ViewModel.Winapp3NotAvailable, Mode=OneWay,
-                                            Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        Visibility="{x:Bind ViewModel.Winapp3NotAvailable, Mode=OneWay}" />
                                 <Button x:Uid="BtnUpdateWinapp3"
                                         Command="{x:Bind ViewModel.DownloadWinapp3Command}"
-                                        Visibility="{x:Bind ViewModel.Winapp3Available, Mode=OneWay,
-                                            Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        Visibility="{x:Bind ViewModel.Winapp3Available, Mode=OneWay}" />
                             </StackPanel>
 
                             <ToggleSwitch Grid.Column="3"
@@ -297,8 +338,7 @@
                                         Command="{x:Bind ViewModel.ApplyCustomPathCommand}" />
                                 <Button x:Uid="BtnRemovePath"
                                         Command="{x:Bind ViewModel.RemoveCustomPathCommand}"
-                                        Visibility="{x:Bind ViewModel.IsCustomSource, Mode=OneWay,
-                                            Converter={StaticResource BoolToVisibilityConverter}}">
+                                        Visibility="{x:Bind ViewModel.IsCustomSource, Mode=OneWay}">
                                     <FontIcon Glyph="&#xE711;" FontSize="12" />
                                 </Button>
                             </StackPanel>

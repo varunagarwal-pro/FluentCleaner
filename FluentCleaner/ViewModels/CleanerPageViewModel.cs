@@ -18,7 +18,7 @@ public partial class CleanerPageViewModel : ObservableObject
     // --- Services & fields --------------------------------------------------
     private readonly Winapp2Parser      _parser        = new();
     private readonly DetectionService   _detection     = new();
-    private readonly CleaningService    _cleaner       = new();
+    private readonly CleaningService    _cleaner       = new(new CleanerHost());
     private readonly CustomEntryService _customService = new();
 
     private readonly List<ScanResult> _lastScan = [];       // hand-off between "Analyze" and "Clean"
@@ -28,6 +28,7 @@ public partial class CleanerPageViewModel : ObservableObject
     private bool _suppressMacroToggle;                      // prevents re-entrant loops when syncing macro-card switches
     private string? _lastAddedExclusionRule;                // supports 1-click Undo Exclusion from InfoBar
     private CancellationTokenSource? _cts;                  // lives only during an active scan or clean; null = nothing running
+    private bool _scanCancelled;                            // last Analyze got cancelled, Run Cleaner won't clean that half scan
     private CancellationTokenSource? _searchDebounceCts;
 
     // --- Observable state ---------------------------------------------------
@@ -533,6 +534,7 @@ public partial class CleanerPageViewModel : ObservableObject
         if (selected.Count == 0) { StatusText = ResourceService.Get("St_NothingSelected"); return; }
 
         BeginResultsRun(ResourceService.Get("St_Scanning"));
+        _scanCancelled = false;
 
         using var cts = new CancellationTokenSource();
         _cts = cts;
@@ -569,6 +571,7 @@ public partial class CleanerPageViewModel : ObservableObject
             StatusText        = ResourceService.Get("St_ScanCancelled");
             TotalSize         = "";
             TotalBytesScanned = 0;
+            _scanCancelled    = true;
         }
         finally
         {
@@ -592,7 +595,10 @@ public partial class CleanerPageViewModel : ObservableObject
         }
 
         if (_lastScan.Count == 0)
+        {
             await AnalyzeAsync();
+            if (_scanCancelled) return;
+        }
 
         PruneUnselectedScanResults();
         if (_lastScan.Count == 0) return;

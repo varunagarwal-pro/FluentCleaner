@@ -2,19 +2,32 @@ using FluentCleaner.Models;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using System.Collections.Concurrent;
+#if NET
 using System.IO.Enumeration;
+#endif
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace FluentCleaner.Services;
 
-/* Two-phase clean cycle:
+// what the engine needs from the app around it. Modern and Classic keep their own settings file
+// and string table, so each one passes in a small CleanerHost. read on every run, Settings changes count right away
+public interface ICleanerHost
+{
+    IEnumerable<string> GlobalExclusions { get; }      // ExcludeKey lines from Settings, empty while switched off
+    IEnumerable<string> CookieDomainsToKeep { get; }   // Cookie Manager keep list
+    string DeletedFile(string path);                   // progress lines, already translated
+    string DeletedRegistry(string item);
+    string CleanedCookies(int count, string path);
+}
+
+/* Two-phase clean cycle, the same one for Modern and Classic:
    Analyze ; walks FileKeys/RegKeys, builds a deletion list without touching anything
              Locked files (held open without FILE_SHARE_DELETE) are silently skipped, i tried here matching the CCleaner behavior
    Clean   ; takes the completed ScanResult and does the actual deleting. */
-public class CleaningService
+public class CleaningService(ICleanerHost host)
 {
-    private static int MaxConcurrency => Math.Clamp(Environment.ProcessorCount, 4, 16);
+    private static int MaxConcurrency => Math.Min(16, Math.Max(4, Environment.ProcessorCount));
     private static readonly ConcurrentDictionary<string, object> DbLocks = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly PathExpander _expander = new();
@@ -45,10 +58,7 @@ public class CleaningService
         var fileExclusions = BuildFileExclusions(entry);
         var registryExclusions = BuildRegistryExclusions(entry);
 
-        // Wrap the caller's progress so every path report is prefixed with the entry name.
-        // e.g. "Firefox Cache >>C:\Users\...\Cache\Cache_Data"
-        // PrefixedProgress delegates to the original Progress<T> which already captured the
-        // UI sync context, so the callback still safely lands on the UI thread.
+        // every path report gets the entry name in front, e.g. "Firefox Cache  ›  C:\Users\...\Cache2"
         IProgress<string>? entryProgress = progress is null ? null
             : new PrefixedProgress(entry.Name, progress);
 
@@ -164,7 +174,10 @@ public class CleaningService
         bool recurse = (fileKey.Flag & (FileKeyFlag.Recurse | FileKeyFlag.RemoveSelf)) != 0;
 
         var patterns = fileKey.Pattern
-            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            .Split(';')
+            .Select(p => p.Trim())
+            .Where(p => p.Length > 0)
+            .ToArray();
 
         foreach (var dir in _expander.ResolvePaths(fileKey.Path))
         {
@@ -205,6 +218,7 @@ public class CleaningService
         var subDirs = recurse ? new List<string>() : null;
 
         IEnumerable<(string Path, long Size)>? files = null;
+#if NET
         try
         {
             var enumerable = new FileSystemEnumerable<(string Path, long Size)>(
@@ -254,6 +268,36 @@ public class CleaningService
             files = enumerable.ToList();
         }
         catch { files = []; }
+#else
+        try
+        {
+            if (recurse)
+            {
+                foreach (var dir in Directory.EnumerateDirectories(root))
+                {
+                    try
+                    {
+                        if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0) continue;
+                        if (excludeRegex is null || !SafeIsMatch(excludeRegex, dir.TrimEnd('\\') + "\\"))
+                            subDirs!.Add(dir);
+                    }
+                    catch { }
+                }
+            }
+            var list = new List<(string Path, long Size)>();
+            foreach (var pat in matchAll ? new[] { "*" } : patterns)
+            {
+                foreach (var f in Directory.EnumerateFiles(root, pat, SearchOption.TopDirectoryOnly))
+                {
+                    if (excludeRegex is not null && SafeIsMatch(excludeRegex, f)) continue;
+                    if (includeRegex is not null && !SafeIsMatch(includeRegex, f)) continue;
+                    try { list.Add((f, new FileInfo(f).Length)); } catch { }
+                }
+            }
+            files = list;
+        }
+        catch { files = []; }
+#endif
 
         foreach (var item in files)
             yield return item;
@@ -322,7 +366,7 @@ public class CleaningService
 
     /* Deletes everything the Analyze phase queued up.
        Files that are in use or already gone get skipped silently;no point in spamming errors. 
-     Also returns the count of successfully deleted items and the total bytes freed.*/
+       Also returns the count of successfully deleted items and the total bytes freed.*/
     private CleanOutcome CleanDetailed(ScanResult result, IProgress<string>? progress, CancellationToken token = default)
     {
         if (result.Entry.VolumeCache is not null)
@@ -334,10 +378,12 @@ public class CleaningService
         int count = 0;
         long bytes = 0;
         var lockedFiles = new List<LockedFileItem>();
+#if NET
         bool shellRefreshNeeded = ShellNotification.ShouldNotify(result);
+#endif
         bool entryRequestsTruncate = result.Entry.FileKeys.Any(fk => (fk.Flag & FileKeyFlag.Truncate) != 0);
         var registryExclusions = BuildRegistryExclusions(result.Entry);
-        var domainsToKeep = AppSettings.Instance.CookieDomainsToKeep;
+        var domainsToKeep = host.CookieDomainsToKeep;
 
         void CleanSingleFile(string file)
         {
@@ -374,7 +420,7 @@ public class CleaningService
                         Interlocked.Add(ref count, cookieClean.CookiesRemoved);
                         Interlocked.Add(ref bytes, cookieClean.BytesFreed);
                         if (cookieClean.CookiesRemoved > 0)
-                            progress?.Report(ResourceService.Fmt("Cleaning_CleanedCookies", cookieClean.CookiesRemoved, file));
+                            progress?.Report(host.CleanedCookies(cookieClean.CookiesRemoved, file));
                     }
                 }
 
@@ -382,39 +428,43 @@ public class CleaningService
                     return;
 
                 var size = new FileInfo(file).Length;
-
                 // If entry explicitly requested TRUNCATE flag:
                 if (entryRequestsTruncate && TryTruncateFile(file))
                 {
                     Interlocked.Increment(ref count);
                     Interlocked.Add(ref bytes, size);
-                    progress?.Report(ResourceService.Fmt("Prog_Truncated", file));
+                    progress?.Report(host.DeletedFile(file));
+#if NET
                     if (ShellNotification.IsShellCacheFile(file))
                         shellRefreshNeeded = true;
+#endif
                     return;
                 }
 
                 try
                 {
                     // Strip ReadOnly/Hidden/System attributes first so File.Delete does not fail with UnauthorizedAccessException
-                    FileLocksmithService.ClearRestrictiveAttributes(file);
+                    ClearRestrictiveAttributes(file);
                     File.Delete(file);
                     Interlocked.Increment(ref count);
                     Interlocked.Add(ref bytes, size);
-                    progress?.Report(ResourceService.Fmt("Prog_Deleted", file));
+                    progress?.Report(host.DeletedFile(file));
+#if NET
                     if (ShellNotification.IsShellCacheFile(file))
                         shellRefreshNeeded = true;
+#endif
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    // Never truncate locked files unless FileKeyFlag.Truncate was explicitly requested.
                     if (entryRequestsTruncate && TryTruncateFile(file))
                     {
                         Interlocked.Increment(ref count);
                         Interlocked.Add(ref bytes, size);
-                        progress?.Report(ResourceService.Fmt("Prog_Truncated", file));
+                        progress?.Report(host.DeletedFile(file));
+#if NET
                         if (ShellNotification.IsShellCacheFile(file))
                             shellRefreshNeeded = true;
+#endif
                     }
                     else if (File.Exists(file))
                     {
@@ -454,11 +504,13 @@ public class CleaningService
                 if (DeleteRegistryItem(regItem, registryExclusions))
                 {
                     count++;
-                    progress?.Report(ResourceService.Fmt("Prog_Registry", regItem));
+                    progress?.Report(host.DeletedRegistry(regItem.ToString()));
+#if NET
                     if (!shellRefreshNeeded && ShellNotification.IsShellRegistryKey(regItem.KeyPath))
                     {
                         shellRefreshNeeded = true;
                     }
+#endif
                 }
             }
             catch { }
@@ -469,13 +521,15 @@ public class CleaningService
             foreach (var resolved in _expander.ResolvePaths(fk.Path))
                 TryPruneEmptyDirs(resolved);
 
-            // Windows Shell live notification hook (BleachBit WinShellChangeNotify)
-            // Flushes and refreshes Explorer icon and thumbnail caches without restart
-            if (shellRefreshNeeded)
-            {
-                ShellNotification.RefreshIconCache();
-                progress?.Report(ResourceService.Get("Prog_ShellRefreshed"));
-            }
+#if NET
+        // Windows Shell live notification hook (BleachBit WinShellChangeNotify)
+        // Flushes and refreshes Explorer icon and thumbnail caches without restart
+        if (shellRefreshNeeded)
+        {
+            ShellNotification.RefreshIconCache();
+            progress?.Report(ResourceService.Get("Prog_ShellRefreshed"));
+        }
+#endif
 
             // Recycle Bin only: desktop icon stayed full after cleaning until you opened it, so tell Explorer
             if (result.FilesToDelete.Any(f => f.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase)))
@@ -511,6 +565,17 @@ public class CleaningService
         {
             return false;
         }
+    }
+
+    private static void ClearRestrictiveAttributes(string path)
+    {
+        try
+        {
+            var attrs = File.GetAttributes(path);
+            if ((attrs & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System)) != 0)
+                File.SetAttributes(path, FileAttributes.Normal);
+        }
+        catch { }
     }
 
     /* Deletes a registry value or key tree. If a REG exclusion sits below the target,
@@ -641,56 +706,28 @@ public class CleaningService
 
     // --- Helpers --------------------------------------------------
 
-    /* Turns the entry's ExcludeKey lines into rules we can actually match against during the scan.
-       REG exclusions are skipped here;they don't apply to file paths anyway.
-       Global exclusions from Settings are layered on top,they override everything. */
+    // per-entry ExcludeKeys from the INI plus the global ones from Settings, which override everything.
+    // the file side skips REG lines, the registry side takes only those
+    private IEnumerable<ExcludeKeyEntry> AllExclusions(CleanerEntry entry) =>
+        entry.ExcludeKeys.Concat(host.GlobalExclusions.Select(ExcludeKeyEntry.Parse));
+
     private List<ExclusionRule> BuildFileExclusions(CleanerEntry entry)
     {
         var rules = new List<ExclusionRule>();
-
-        // per-entry ExcludeKeys from the INI
-        foreach (var ex in entry.ExcludeKeys)
-            AddFileRule(ex, rules);
-
-        // app-level exclusions;so this are the paths the user never wants touched, regardless of INI
-        var settings = AppSettings.Instance;
-        if (settings.GlobalExclusionsEnabled)
-            foreach (var line in settings.GlobalExclusions)
-                AddFileRule(ExcludeKeyEntry.Parse(line), rules);
-
+        foreach (var ex in AllExclusions(entry).Where(ex => ex.Type != ExcludeType.Reg))
+            foreach (var p in _expander.ResolvePaths(ex.Path))
+                rules.Add(new ExclusionRule(p.TrimEnd('\\') + "\\", ex.Pattern));
         return rules;
     }
 
-    private void AddFileRule(ExcludeKeyEntry ex, List<ExclusionRule> rules)
-    {
-        if (ex.Type is ExcludeType.Reg) return;
-        foreach (var p in _expander.ResolvePaths(ex.Path))
-            rules.Add(new ExclusionRule(p.TrimEnd('\\') + "\\", ex.Pattern));
-    }
+    private List<string> BuildRegistryExclusions(CleanerEntry entry) => AllExclusions(entry)
+        .Where(ex => ex.Type == ExcludeType.Reg)
+        .Select(ex => NormalizeRegistryPath(ex.Path))
+        .Where(path => path.Length > 0)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
 
-    // Registry exclusions stay separate because they protect key branches, not file paths.
-    private static List<string> BuildRegistryExclusions(CleanerEntry entry)
-    {
-        var paths = entry.ExcludeKeys
-            .Where(ex => ex.Type == ExcludeType.Reg)
-            .Select(ex => NormalizeRegistryPath(ex.Path))
-            .Where(path => path.Length > 0)
-            .ToList();
-
-        var settings = AppSettings.Instance;
-        if (settings.GlobalExclusionsEnabled)
-        {
-            paths.AddRange(settings.GlobalExclusions
-                .Select(ExcludeKeyEntry.Parse)
-                .Where(ex => ex.Type == ExcludeType.Reg)
-                .Select(ex => NormalizeRegistryPath(ex.Path))
-                .Where(path => path.Length > 0));
-        }
-
-        return paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    // Matches the excluded key itself and every key below it.
+    // the excluded key itself or anything under it
     private static bool IsRegistryPathExcluded(string path, List<string> exclusions)
     {
         var normalized = NormalizeRegistryPath(path);
@@ -846,9 +883,8 @@ public class CleaningService
 
     // True when the path sits under one of the protected segments
     public static bool IsProtectedPath(string path) => IsProtected(path);
-
     private static bool IsProtected(string path) =>
-        ProtectedSegments.Any(s => path.Contains(s, StringComparison.OrdinalIgnoreCase));
+        ProtectedSegments.Any(s => path.IndexOf(s, StringComparison.OrdinalIgnoreCase) >= 0);
 
     // Splits "HKCU\Software\Foo" into ("HKCU", "Software\Foo").
     private static (string hive, string subKey) SplitHiveSubKey(string path)
@@ -861,10 +897,12 @@ public class CleaningService
 
     /* One rule parsed from an ExcludeKeyN= line.
        DirPrefix always ends with '\' so "Cache\" doesn't accidentally swallow "CacheExtra\".
-     Pattern is the optional filename filter (e.g. "*.db", "readme.pdf").
+       Pattern is the optional filename filter (e.g. "*.db", "readme.pdf").
        No pattern means the entire directory subtree is excluded. */
     private readonly record struct ExclusionRule(string DirPrefix, string? Pattern)
     {
+        private static readonly char[] Wildcards = ['*', '?'];
+
         public bool Matches(string filePath)
         {
             if (!filePath.StartsWith(DirPrefix, StringComparison.OrdinalIgnoreCase))
@@ -876,16 +914,31 @@ public class CleaningService
             // Wildcard pattern > glob-match against just the filename, covering the whole subtree.
             // e.g. PATH|_Instances\|*.db  : every .db file anywhere under _Instances\
             //      PATH|_Instances\|*     : every file anywhere under _Instances\
-            if (Pattern.Contains('*') || Pattern.Contains('?'))
-            {
-                var fileName = Path.GetFileName(filePath);
-                return FileSystemName.MatchesSimpleExpression(Pattern, fileName, ignoreCase: true);
-            }
+            if (Pattern.IndexOfAny(Wildcards) >= 0)
+                return WildcardMatch(Pattern, Path.GetFileName(filePath));
 
             // Literal pattern > the file must be a direct child of DirPrefix, not deeper.
             // e.g. FILE|docs\|readme.pdf > protects docs\readme.pdf but NOT docs\sub\readme.pdf
             var relativePath = filePath[DirPrefix.Length..];
             return relativePath.Equals(Pattern, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /* * and ? against a file name, ignoring case. netstandard has no FileSystemName,
+           and a regex per file was slow. on a mismatch we jump back to the last *
+           and let it swallow one more char */
+        private static bool WildcardMatch(string pattern, string name)
+        {
+            int p = 0, n = 0, star = -1, mark = 0;
+            while (n < name.Length)
+            {
+                if (p < pattern.Length && pattern[p] == '*') { star = p++; mark = n; }
+                else if (p < pattern.Length && (pattern[p] == '?' ||
+                         char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(name[n]))) { p++; n++; }
+                else if (star >= 0) { p = star + 1; n = ++mark; }
+                else return false;
+            }
+            while (p < pattern.Length && pattern[p] == '*') p++;
+            return p == pattern.Length;
         }
     }
 
@@ -908,3 +961,10 @@ public class CleaningService
     [DllImport("shell32.dll")]
     private static extern void SHUpdateRecycleBinIcon();
 }
+
+public sealed record LockedFileItem(string FilePath, long SizeBytes, string EntryName, string Reason)
+{
+    public string FormattedSize => ScanResult.FormatBytes(SizeBytes);
+}
+
+public sealed record CleanOutcome(int RemovedCount, long FreedBytes, List<LockedFileItem> LockedFiles);

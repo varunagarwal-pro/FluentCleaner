@@ -13,12 +13,12 @@ public sealed partial class SettingsPage : Page
     private static readonly Dictionary<string, Type> Sections = new()
     {
         ["General"]    = typeof(GeneralSettingsPage),
-        ["Cookies"]    = typeof(CookiesSettingsView),
         ["Exclusions"] = typeof(ExclusionsSettingsPage),
         ["Tasks"]      = typeof(TasksSettingsPage),
         ["History"]    = typeof(HistorySettingsPage),
         ["AI"]         = typeof(AiSettingsPage),
         ["Scheduler"]  = typeof(SchedulerSettingsPage),
+        ["Plugins"]    = typeof(PluginsSettingsPage),
         ["About"]      = typeof(AboutSettingsPage),
     };
 
@@ -28,7 +28,7 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
-        SettingsNav.SelectedIndex = 3;   // opens General
+        SettingsNav.SelectedIndex = 2;   // opens General
 
         // every time the tab shows: re-read settings.json (a right-click exclusion may have changed it)
         Loaded += (_, _) => ViewModel.Refresh();
