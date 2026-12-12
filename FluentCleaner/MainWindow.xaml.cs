@@ -1,3 +1,5 @@
+using FluentCleaner.Plugins.Startup;
+using FluentCleaner.Plugins.Tweaks;
 using FluentCleaner.Services;
 using FluentCleaner.Views;
 using Microsoft.UI.Xaml;
@@ -126,7 +128,7 @@ public sealed partial class MainWindow : Window
             {
                 // Pinned pages already have a tab: select it instead of opening a duplicate.
                 var open = IsPinned(kind)
-                    ? Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is Frame f && f.SourcePageType == kind.PageType)
+                    ? Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => PageTypeOf(t.Tag as Frame) == kind.PageType)
                     : null;
                 if (open is not null) Tabs.SelectedItem = open;
                 else AddTab(kind);
@@ -138,8 +140,8 @@ public sealed partial class MainWindow : Window
 
         var settingsItem = new MenuFlyoutItem
         {
-            Text = Label(SettingsKind),
-            Icon = Icon(SettingsKind).CreateIconElement()
+            Text = PluginCatalog.Label(PluginCatalog.Settings),
+            Icon = Icon(PluginCatalog.Settings).CreateIconElement()
         };
         settingsItem.Click += (_, _) => Settings_Click(this, new RoutedEventArgs());
         NewTabFlyout.Items.Add(settingsItem);
