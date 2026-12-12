@@ -6,6 +6,15 @@ namespace FluentCleaner.Tests;
 
 public class CleaningSafetyTests
 {
+    private sealed class TestCleanerHost : ICleanerHost
+    {
+        public IEnumerable<string> GlobalExclusions => [];
+        public IEnumerable<string> CookieDomainsToKeep => [];
+        public string DeletedFile(string path) => $"Deleted {path}";
+        public string DeletedRegistry(string item) => $"Deleted {item}";
+        public string CleanedCookies(int count, string path) => $"Cleaned {count} in {path}";
+    }
+
     [Fact]
     public async Task CleanDetailedAsync_LockedNonTruncateFile_IsNotTruncatedToZeroBytes()
     {
@@ -37,7 +46,7 @@ public class CleaningSafetyTests
                 FileSizes = { [lockedFile] = payload.Length }
             };
 
-            var cleaner = new CleaningService();
+            var cleaner = new CleaningService(new TestCleanerHost());
             var outcome = await cleaner.CleanDetailedAsync(scan);
 
             Assert.True(File.Exists(lockedFile));
