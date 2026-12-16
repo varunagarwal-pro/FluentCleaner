@@ -413,3 +413,7 @@ fewer features. honest features.
 
 📰 writing about FluentCleaner? logos, icons, screenshots and a short text are in the [press kit](docs/press).
 
+## Developers & Co-Developers
+
+- **Developer:** Varun Agarwal ([@varunagarwal-pro](https://github.com/varunagarwal-pro))
+- **Co-Developers:** Gemini, Claude, GitHub Copilot
