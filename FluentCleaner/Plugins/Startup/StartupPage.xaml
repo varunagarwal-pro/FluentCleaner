@@ -249,10 +249,23 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
+                <!-- Category sub-tabs (CCleaner style); the dropdown below belongs to the All tab only. -->
+                <SelectorBar Grid.Row="0" x:Name="CategoryTabs" Margin="12,8,12,0"
+                             SelectionChanged="CategoryTabs_SelectionChanged">
+                    <SelectorBarItem Text="All" Tag="All" IsSelected="True" />
+                    <SelectorBarItem Text="Logon &amp; Folders" Tag="Logon &amp; Folders" />
+                    <SelectorBarItem Text="Store Apps" Tag="Store Apps" />
+                    <SelectorBarItem Text="Scheduled Tasks" Tag="Scheduled Tasks" />
+                    <SelectorBarItem Text="Services" Tag="Services" />
+                    <SelectorBarItem Text="Drivers" Tag="Drivers" />
+                    <SelectorBarItem Text="Winlogon &amp; Hooks" Tag="Winlogon &amp; Hooks" />
+                    <SelectorBarItem Text="Missing File" Tag="Missing File" />
+                </SelectorBar>
+
                 <ProgressBar Grid.Row="0" Height="2" VerticalAlignment="Top" IsIndeterminate="True"
                              Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
-                <!-- Toolbar: Category Filter + Search + Group By -->
+                <!-- Toolbar: Category Filter (All tab) + Search + Group By -->
                 <Grid Grid.Row="1" Padding="12,10" ColumnSpacing="10"
                       BorderBrush="{ThemeResource EnterpriseBorderBrush}" BorderThickness="0,0,0,1">
                     <Grid.ColumnDefinitions>
@@ -263,6 +276,7 @@
 
                     <ComboBox Grid.Column="0" MinWidth="180" Height="32"
                               Header="" PlaceholderText="Category"
+                              Visibility="{x:Bind ViewModel.IsAllTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                               ItemsSource="{x:Bind ViewModel.CategoryFilters}"
                               SelectedItem="{x:Bind ViewModel.CategoryFilter, Mode=TwoWay}" />
 
