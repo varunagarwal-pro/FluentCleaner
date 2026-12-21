@@ -68,9 +68,9 @@ public sealed partial class TweaksPageViewModel : ObservableObject
 
     //restarts explorer so the new values get read
     [RelayCommand]
-    private void RestartExplorer()
+    private async Task RestartExplorerAsync()
     {
-        WindowsActions.RestartExplorer();
+        await Task.Run(WindowsActions.RestartExplorer);
         NeedsExplorerRestart = false;
         InfoOpen = false;
     }
@@ -135,9 +135,9 @@ public sealed partial class TweaksPageViewModel : ObservableObject
 
     private bool CanApply => !IsBusy;
 
-    //applies the ticked rules, already applied ones get reset
+    //applies the visible ticked rules, already applied ones get reset
     [RelayCommand(CanExecute = nameof(CanApply))]
-    public Task ApplyAsync() => RunAsync(_all.Select(row => row.Finding).ToList());
+    public Task ApplyAsync() => RunAsync(Rows.Select(row => row.Finding).ToList());
 
     //one rule from the context menu;the tick is restored afterwards
     public async Task ApplyOneAsync(TweakRowViewModel row)
