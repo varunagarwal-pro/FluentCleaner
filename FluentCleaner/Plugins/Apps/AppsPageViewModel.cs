@@ -104,11 +104,10 @@ public sealed partial class AppsPageViewModel : ObservableObject
 
     private bool CanRemove => !IsBusy;
 
-    //removes the ticked apps;store via powershell, programs via their uninstaller.
-    //uninstaller window still open = "started", not removed
+    //removes the visible ticked apps matching the confirmation dialog
     [RelayCommand(CanExecute = nameof(CanRemove))]
     public Task RemoveAsync() =>
-        RunAsync(_all.Where(row => row.IsSelected && row.CanRemove).Select(row => row.App).ToList());
+        RunAsync(Rows.Where(row => row.IsSelected && row.CanRemove).Select(row => row.App).ToList());
 
     //one app from the context menu, ignores the ticks
     public Task RemoveOneAsync(AppRowViewModel row) =>
