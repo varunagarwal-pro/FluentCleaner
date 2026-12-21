@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `4c1fc2d`
+Last synced upstream SHA: `cadbcc5`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -124,3 +124,36 @@ Row rules:
 | 99 | `21a6233` | Follow-up re-save of en-US/Resources.resw (zero real string changes) | NOT_APPLICABLE | DONE | - | FluentCleaner/Strings/en-US/Resources.resw | zero real string changes vs c87c7d6; kept local: custom en-US/Resources.resw with LF | docs/UPSTREAM_SYNC_LEDGER.md |
 | 100 | `20f7558` | Merge PR #317 [Modern] Spanish translation for v26.12.20 | ALREADY_PRESENT | DONE | - | FluentCleaner/Strings/es-ES/Resources.resw | merge commit covered by rows 97-99 | docs/UPSTREAM_SYNC_LEDGER.md |
 | 101 | `4c1fc2d` | Update README with fluentcleaner.net malware warning and official download sources | ALREADY_PRESENT | DONE | - | README.md | has:README.md::fluentcleaner.net; arrived with base move onto 4c1fc2d | docs/UPSTREAM_SYNC_LEDGER.md |
+| 102 | `cd1773f` | Spanish-Translation-FCC.1.25.400 (Classic es.json) | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/es.json | arrived with base move onto cadbcc5 (upstream es.json kept) | docs/UPSTREAM_SYNC_LEDGER.md |
+| 103 | `5d9200b` | Fix multi-line settings, detail pane Clean button, and ru-RU localization | REIMPLEMENT | DONE | `3510595` | FluentCleaner/Strings/ru-RU/Resources.resw, FluentCleaner/Plugins/Tweaks/Lang/ru-RU.ini, FluentCleaner/Services/PostCleanService.cs | has:FluentCleaner/Strings/ru-RU/Resources.resw::FluentCleaner; kept custom CleanerPage layout and SettingsPage UpdateBar | docs/UPSTREAM_SYNC_LEDGER.md |
+| 104 | `1e30cdf` | Merge upstream main | ALREADY_PRESENT | DONE | - | docs/versions.json | merge commit covered by rows 102-103 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 105 | `f37e929` | Merge PR #319 Classic Spanish translation for v1.25.400 | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/es.json | merge commit covered by row 102 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 106 | `16b1214` | release: 26.12.25 christmas edition (docs/versions.json) | ALREADY_PRESENT | DONE | - | docs/versions.json | has:docs/versions.json::26.12.25; arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 107 | `15ccbf6` | Merge upstream main | ALREADY_PRESENT | DONE | - | docs/versions.json | merge commit covered by row 106 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 108 | `6637a4a` | Fix Run Cleaner deleting entries unticked after Analyze (#331) | REIMPLEMENT | DONE | `3510595` | FluentCleaner.Core/Services/CleaningService.cs, FluentCleaner/ViewModels/CleanerPageViewModel.cs | has:FluentCleaner.Core/Services/CleaningService.cs::BuildFileExclusions; custom already calls PruneUnselectedScanResults in RunCleanerAsync | docs/UPSTREAM_SYNC_LEDGER.md |
+| 109 | `7d18430` | Refresh uses DatabasePaths(), custom cleaners save CRLF, ship Deep Clean sample | REIMPLEMENT | DONE | `3510595` | FluentCleaner.Core/Services/CustomEntryService.cs, FluentCleaner/ViewModels/CleanerPageViewModel.cs, FluentCleaner/Custom/Deep Clean.ini.disabled | has:FluentCleaner/ViewModels/CleanerPageViewModel.cs::LoadWinapp2Async(DatabasePaths()) | docs/UPSTREAM_SYNC_LEDGER.md |
+| 110 | `20d6123` | feat(support): one tip jar to rule them all | ALREADY_PRESENT | DONE | - | docs/support.html, docs/support.json, FluentCleaner/Services/AppLinks.cs | arrived with base move onto cadbcc5; kept local DonationBanner removed in SettingsPage | docs/UPSTREAM_SYNC_LEDGER.md |
+| 111 | `2df873b` | fix(support): sample badge showed up even when not sample data | ALREADY_PRESENT | DONE | - | docs/support.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 112 | `283d03a` | deploy: website vNext | ALREADY_PRESENT | DONE | - | docs/index.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 113 | `593c6ab` | chore: update website content | ALREADY_PRESENT | DONE | - | docs/index.html, docs/privacy.html, docs/seed.html, docs/support.html, docs/switch.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 114 | `10abef6` | chore: update website content | ALREADY_PRESENT | DONE | - | docs/assets/site.css, docs/assets/site.js, docs/index.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 115 | `8d07df9` | deploy: website patch applied | ALREADY_PRESENT | DONE | - | docs/index.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 116 | `29475f9` | Give FluentCleaner a fresh lighter web experience | ALREADY_PRESENT | DONE | - | docs/index.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 117 | `0b434b8` | Update support.json | ALREADY_PRESENT | DONE | - | docs/support.json | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 118 | `2fe504d` | Remove redundant FAQ divider on switch page | ALREADY_PRESENT | DONE | - | docs/switch.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 119 | `ef078c7` | Merge upstream main | ALREADY_PRESENT | DONE | - | docs/index.html | merge commit covered by rows 110-118 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 120 | `3cd378a` | Switch gets a whole new flow | ALREADY_PRESENT | DONE | - | docs/switch.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 121 | `2fcc37b` | Polish Switch hero and fix download arrow | ALREADY_PRESENT | DONE | - | docs/switch.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 122 | `a8ef37b` | Redesign homepage and unify download experience | ALREADY_PRESENT | DONE | - | docs/index.html | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 123 | `bc5db68` | Update README to remove CCleaner tip | ALREADY_PRESENT | DONE | - | README.md | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 124 | `f267ab6` | chore(site): drop dead /switch links and five unused assets | ALREADY_PRESENT | DONE | - | docs/index.html, docs/versions.json | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 125 | `1c0861f` | l10n(vi): sync Vietnamese translation and README for v26.12.25 | ALREADY_PRESENT | DONE | - | FluentCleaner/Strings/vi-VN/Resources.resw, README_VI.md | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 126 | `2bbb266` | Merge PR #332 Vietnamese translation for v26.12.25 | ALREADY_PRESENT | DONE | - | FluentCleaner/Strings/vi-VN/Resources.resw | merge commit covered by row 125 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 127 | `6d37ced` | fix(winapp2): detect per-user JDownloader 2 installs | ALREADY_PRESENT | DONE | - | Winapp2.ini | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 128 | `75186a9` | Merge upstream main | ALREADY_PRESENT | DONE | - | Winapp2.ini | merge commit covered by rows 125-127 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 129 | `58c1c0a` | feat(ui): analysis header says less, status on top, numbers below | NOT_APPLICABLE | DONE | - | FluentCleaner/Views/CleanerPage.xaml | kept local: Enterprise DonutChart hero layout in CleanerPage.xaml and custom en-US/es-ES/tr-TR Resources.resw | docs/UPSTREAM_SYNC_LEDGER.md |
+| 130 | `1d7657b` | feat(settings): icons for every section like Windows Settings | REIMPLEMENT | DONE | `3510595` | FluentCleaner/Views/SettingsPage.xaml.cs | has:FluentCleaner/Views/SettingsPage.xaml.cs::Glyphs | docs/UPSTREAM_SYNC_LEDGER.md |
+| 131 | `426b675` | chore(l10n): drop trailing heart from support text | ALREADY_PRESENT | DONE | - | FluentCleaner/Strings/de-DE/Resources.resw | arrived with base move onto cadbcc5; kept local en-US/es-ES/tr-TR Resources.resw | docs/UPSTREAM_SYNC_LEDGER.md |
+| 132 | `4569f85` | fix(cleaner): run cleaner clears search so every ticked entry gets its warning | REIMPLEMENT | DONE | `3510595` | FluentCleaner/Views/CleanerPage.xaml.cs | has:FluentCleaner/Views/CleanerPage.xaml.cs::ClearSearch() | docs/UPSTREAM_SYNC_LEDGER.md |
+| 133 | `7305e7d` | Remove Support the project from the app menu | REIMPLEMENT | DONE | `3510595` | FluentCleaner/MainWindow.xaml, FluentCleaner/MainWindow.xaml.cs | absent:AppMenuDonate; kept local GitHub_Click and Website_Click | docs/UPSTREAM_SYNC_LEDGER.md |
+| 134 | `cadbcc5` | Winapp2: clear File Explorer Home Recent list with Recent Documents (#337) | ALREADY_PRESENT | DONE | - | Winapp2.ini | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
