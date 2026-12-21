@@ -34,6 +34,7 @@ public sealed class StartupPageViewModel : ObservableObject
     private bool _isBusy;
     private string _searchQuery = string.Empty;
     private string _categoryFilter = "All";
+    private string _tabFilter = "All";
     private string _statusFilter = "All";
     private string _groupBy = "None";
     private bool _hideMicrosoft;
@@ -101,6 +102,22 @@ public sealed class StartupPageViewModel : ObservableObject
         get => _categoryFilter;
         set { if (SetProperty(ref _categoryFilter, value)) ApplyFilterSortGroup(); }
     }
+
+    // Sub-tab strip selection; the category dropdown only applies while this is "All".
+    public string TabFilter
+    {
+        get => _tabFilter;
+        set
+        {
+            if (SetProperty(ref _tabFilter, value))
+            {
+                OnPropertyChanged(nameof(IsAllTab));
+                ApplyFilterSortGroup();
+            }
+        }
+    }
+
+    public bool IsAllTab => string.Equals(_tabFilter, "All", StringComparison.Ordinal);
 
     public string StatusFilter
     {
@@ -331,7 +348,7 @@ public sealed class StartupPageViewModel : ObservableObject
             _          => filtered
         };
 
-        filtered = CategoryFilter switch
+        filtered = (IsAllTab ? CategoryFilter : TabFilter) switch
         {
             "Logon & Folders"  => filtered.Where(r => r.Entry.Category is StartupCategory.Logon or StartupCategory.StartupFolder),
             "Store Apps"       => filtered.Where(r => r.Entry.Category == StartupCategory.StoreApp),
