@@ -31,35 +31,50 @@ public sealed partial class GeneralSettingsPage : Page
     {
         if (!_pageReady || ViewModel.IsRefreshing) return;
 
-        // Only one ContentDialog at a time; the choice is saved either way.
-        if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot)
-                .Any(p => p.Child is ContentDialog)) return;
-
-        var result = await new ContentDialog
+        try
         {
-            XamlRoot          = XamlRoot,
-            RequestedTheme    = ActualTheme,
-            Title             = ResourceService.Get("DlgRestartTitle"),
-            Content           = ResourceService.Get("DlgRestartMessage"),
-            PrimaryButtonText = ResourceService.Get("DlgRestartNow"),
-            CloseButtonText   = ResourceService.Get("DlgRestartLater"),
-            DefaultButton     = ContentDialogButton.Primary
-        }.ShowAsync();
+            // Only one ContentDialog at a time; the choice is saved either way.
+            if (Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot)
+                    .Any(p => p.Child is ContentDialog)) return;
 
-        if (result == ContentDialogResult.Primary)
-        {
-            Process.Start(AppPaths.ExePath!);
-            Application.Current.Exit();
+            var result = await new ContentDialog
+            {
+                XamlRoot          = XamlRoot,
+                RequestedTheme    = ActualTheme,
+                Title             = ResourceService.Get("DlgRestartTitle"),
+                Content           = ResourceService.Get("DlgRestartMessage"),
+                PrimaryButtonText = ResourceService.Get("DlgRestartNow"),
+                CloseButtonText   = ResourceService.Get("DlgRestartLater"),
+                DefaultButton     = ContentDialogButton.Primary
+            }.ShowAsync();
+
+            if (result == ContentDialogResult.Primary)
+            {
+                using var _ = Process.Start(AppPaths.ExePath!);
+                Application.Current.Exit();
+            }
         }
+        catch { }
     }
 
     private async void BrowseButton_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker(App.MainWindowId) { SuggestedStartLocation = PickerLocationId.Downloads };
-        picker.FileTypeFilter.Add(".ini");
+        try
+        {
+            var picker = new FileOpenPicker(App.MainWindowId) { SuggestedStartLocation = PickerLocationId.Downloads };
+            picker.FileTypeFilter.Add(".ini");
 
-        var file = await picker.PickSingleFileAsync();
-        if (file is not null)
-            ViewModel.CustomPath = file.Path;
+            var file = await picker.PickSingleFileAsync();
+            if (file is not null)
+                ViewModel.CustomPath = file.Path;
+        }
+        catch { }
+    }
+
+    private void OpenSettingsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dir = Path.GetDirectoryName(AppSettings.ActiveSettingsPath);
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+        using var _ = Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
     }
 }
