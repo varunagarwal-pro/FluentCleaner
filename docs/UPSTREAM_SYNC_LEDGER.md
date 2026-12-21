@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `c87c7d6`
+Last synced upstream SHA: `4c1fc2d`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -112,3 +112,15 @@ Row rules:
 | 87 | `a8e8c8b` | Merge PR #310 Arabic README | ALREADY_PRESENT | DONE | - | README.md, README_AR.md | merge commit covered by row 86 | docs/UPSTREAM_SYNC_LEDGER.md |
 | 88 | `e0f4225` | docs: two editions side by side, fresh Classic shot on Aero desktop | ALREADY_PRESENT | DONE | - | docs/index.html, docs/assets/classic.png | has:docs/index.html::classic.png; arrived with base move onto c87c7d6 | docs/UPSTREAM_SYNC_LEDGER.md |
 | 89 | `c87c7d6` | Merge upstream main | ALREADY_PRESENT | DONE | - | docs/index.html | merge commit covered by rows 78-88 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 90 | `4915c57` | Delete FluentCleaner.Classic/Localization/fr.json prior to replacement | PORT | DONE | `8ac85ce` | FluentCleaner.Classic/Localization/fr.json | replaced in 3b3365b (PR #312) | docs/UPSTREAM_SYNC_LEDGER.md |
+| 91 | `3b3365b` | [Classic] Updated French translation for v1.25.400 | REIMPLEMENT | DONE | `8ac85ce` | FluentCleaner.Classic/Localization/fr.json | has:FluentCleaner.Classic/Localization/fr.json::Options_NavAdvanced; kept local: Exclusions_Examples PATH/FILE/REG syntax tokens; normalized to LF; Handoff_ unreferenced in Classic code | docs/UPSTREAM_SYNC_LEDGER.md |
+| 92 | `3b03175` | l10n(id): update Indonesian Classic, Modern, and README_ID for v26.12.20 | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/id.json, FluentCleaner/Strings/id-ID/Resources.resw, README_ID.md | has:FluentCleaner/Strings/id-ID/Resources.resw::FluentCleaner; arrived with base move onto 4c1fc2d | docs/UPSTREAM_SYNC_LEDGER.md |
+| 93 | `91064b4` | Merge PR #314 Indonesian translations for v26.12.20 / Classic v1.25.400 | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/id.json | merge commit covered by row 92 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 94 | `9997ad9` | docs: live analysis loop, AppMenuVersion label, TabSession.ToRestore List<PageKind>, bump 26.12.21 | REIMPLEMENT | DONE | `c2fbea3` | FluentCleaner/FluentCleaner.csproj, FluentCleaner/MainWindow.xaml, FluentCleaner/MainWindow.xaml.cs, FluentCleaner/Package.appxmanifest, FluentCleaner/Services/TabSession.cs, docs/index.html | has:FluentCleaner/MainWindow.xaml.cs::AppMenuVersion; has:FluentCleaner/Services/TabSession.cs::List<PageKind>; kept local: IsPinned 4-tab pinning, Tabs.SelectedIndex = 0, Environment.Exit(0), NewTabFlyout Settings/dedup, try/catch click handlers | docs/UPSTREAM_SYNC_LEDGER.md |
+| 95 | `e37e5c9` | Merge builtbybel/FluentCleaner main | ALREADY_PRESENT | DONE | - | docs/index.html | merge commit covered by rows 92-94 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 96 | `429c5ea` | Merge PR #312 [Classic] French translation for v1.25.400 | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/fr.json | merge commit covered by rows 90-91 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 97 | `44006b7` | Spanish-Transaltion-FC.26.12.20 (en-US/Resources.resw BOM strip and CRLF churn only) | NOT_APPLICABLE | DONE | - | FluentCleaner/Strings/en-US/Resources.resw | zero real string changes vs c87c7d6; kept local: custom en-US/Resources.resw with LF | docs/UPSTREAM_SYNC_LEDGER.md |
+| 98 | `129bf76` | Spanish-Transaltion-FC.26.12.20 (es-ES/Resources.resw) | ALREADY_PRESENT | DONE | - | FluentCleaner/Strings/es-ES/Resources.resw | has:FluentCleaner/Strings/es-ES/Resources.resw::FluentCleaner; arrived with base move onto 4c1fc2d and normalized to LF | docs/UPSTREAM_SYNC_LEDGER.md |
+| 99 | `21a6233` | Follow-up re-save of en-US/Resources.resw (zero real string changes) | NOT_APPLICABLE | DONE | - | FluentCleaner/Strings/en-US/Resources.resw | zero real string changes vs c87c7d6; kept local: custom en-US/Resources.resw with LF | docs/UPSTREAM_SYNC_LEDGER.md |
+| 100 | `20f7558` | Merge PR #317 [Modern] Spanish translation for v26.12.20 | ALREADY_PRESENT | DONE | - | FluentCleaner/Strings/es-ES/Resources.resw | merge commit covered by rows 97-99 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 101 | `4c1fc2d` | Update README with fluentcleaner.net malware warning and official download sources | ALREADY_PRESENT | DONE | - | README.md | has:README.md::fluentcleaner.net; arrived with base move onto 4c1fc2d | docs/UPSTREAM_SYNC_LEDGER.md |
