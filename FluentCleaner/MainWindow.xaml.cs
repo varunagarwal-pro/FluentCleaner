@@ -162,12 +162,6 @@ public sealed partial class MainWindow : Window
 
     // --- App menu (∨) -----------------------------------------------------------
 
-    private async void Donate_Click(object sender, RoutedEventArgs e)
-    {
-        try { await AppLinks.OpenAsync(AppLinks.Donate); }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
-    }
-
     private async void GitHub_Click(object sender, RoutedEventArgs e)
     {
         try { await AppLinks.OpenAsync(AppLinks.GitHub); }

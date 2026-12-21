@@ -1,10 +1,9 @@
 [<a href="README.md">English</a>]| [<a href="README_ID.md">Indonesia</a>]| [<a href="README_PL.md">Polski</a>]| [<a href="README_VI.md">Tiếng Việt</a>]| [<a href="README_AR.md">العربية</a>]
 
-<div dir="rtl">
+> [!NOTE]
+> 💙 **free, no ads, no Pro version.** if FluentCleaner saved you a few GB, [support it here](https://builtbybel.github.io/FluentCleaner/support). PayPal, card or Ko-fi, any amount.
 
-> [!TIP]
-> **ما زلت تستخدم CCleaner؟** 👈 [builtbybel.github.io/FluentCleaner/switch](https://builtbybel.github.io/FluentCleaner/switch)
-> لماذا ينتقل الناس إلينا، مقارنة مباشرة بلا حسابات تسويقية.
+<div dir="rtl">
 
 > [!WARNING]
 > **توجد مواقع تحميل مزيّفة.** الأماكن الرسمية الوحيدة هي هذا المستودع ([Releases](https://github.com/builtbybel/FluentCleaner/releases))، و[Microsoft Store](https://apps.microsoft.com/detail/9N7FRSWZ400T)، و[builtbybel.github.io/FluentCleaner](https://builtbybel.github.io/FluentCleaner)، وwinget. أي مصدر آخر، مهما بدا متقنًا (أقصد موقع fluentcleaner.org القديم)، ليس مني. 🛡️
@@ -109,9 +108,7 @@ FluentCleaner لا يخمّن ما يحذفه. كل قاعدة تأتي من أ�
 
 لا شركة وراء هذا، ولا مستثمرين، ولا قسم تسويق. شخص واحد يبني أداة لأن البديل كان يسوء كل عام. كل دعم يساعد على الاستمرار
 
-| PayPal | Ko-fi |
-|---|---|
-| [تبرّع عبر PayPal](https://www.paypal.com/donate/?hosted_button_id=99X8UQJQP96WN) | [ادعم على Ko-fi](https://ko-fi.com/builtbybel) |
+👉 **[builtbybel.github.io/FluentCleaner/support](https://builtbybel.github.io/FluentCleaner/support)**: PayPal, card or Ko-fi, any amount
 
 بداية صغيرة، كما كان CCleaner ذات يوم
 
@@ -340,7 +337,7 @@ FluentCleaner.exe /AUTO /SHUTDOWN
 FluentCleaner مشروع فرد واحد، لا شركة بملايين الدولارات ومستثمرين وقسم تسويق.
 
 إن أردت دعم التطوير ماليًا، فيمكنك ذلك هنا:
-[PayPal](https://www.paypal.com/donate/?hosted_button_id=99X8UQJQP96WN)
+[builtbybel.github.io/FluentCleaner/support](https://builtbybel.github.io/FluentCleaner/support)
 
 
 </details>

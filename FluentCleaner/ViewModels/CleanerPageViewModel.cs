@@ -466,7 +466,7 @@ public partial class CleanerPageViewModel : ObservableObject
 
     // --- Load ---------------------------------------------------------------
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private async Task RefreshAsync() => await LoadWinapp2Async(_lastPaths);
+    private async Task RefreshAsync() => await LoadWinapp2Async(DatabasePaths());
     private bool CanRefresh() => !IsBusy && _lastPaths.Count > 0;
 
     public async Task LoadWinapp2Async(IList<string> filePaths)

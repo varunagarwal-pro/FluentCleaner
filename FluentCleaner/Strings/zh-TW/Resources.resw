@@ -95,7 +95,8 @@
   <data name="St_AnalysisReady"><value>分析完成 — 在 {1} 個項目中找到 {0} 個應用程式。</value></data>
   <data name="St_NothingSelected"><value>未選取任何項目。</value></data>
   <data name="St_Scanning"><value>正在掃描...</value></data>
-  <data name="St_ScanComplete"><value>掃描完成 — {0} 個檔案，{1} 項登錄項目(共 {2})</value></data>
+  <data name="St_ScanCompleteTitle"><value>掃描完成</value></data>
+  <data name="St_ScanCompleteDetail"><value>{0} 個檔案 · {1} 項登錄項目</value></data>
   <data name="St_ScanCancelled"><value>掃描已取消。</value></data>
   <data name="St_Cleaning"><value>正在清理...</value></data>
   <data name="St_CleanDone"><value>清理完成 — 釋放 {0} 空間。{1} 項因檔案佔用已跳過</value></data>
@@ -123,7 +124,7 @@
   <data name="SettingsTitle.Text"><value>Settings</value></data>
   <!-- Settings Page — donation InfoBar -->
   <data name="DonationBar.Title"><value>FluentCleaner 即將開源。</value></data>
-  <data name="DonationBar.Message"><value>我為此投入了大量心血 - 如果它對您有所幫助，而您想表達感謝，您的捐款對我來說意義重大。 ♥</value></data>
+  <data name="DonationBar.Message"><value>我為此投入了大量心血 - 如果它對您有所幫助，而您想表達感謝，您的捐款對我來說意義重大。</value></data>
   <data name="SectionAppearance.Text"><value>外觀</value></data>
   <data name="LblTheme.Text"><value>應用程式主題</value></data>
   <data name="LblThemeDesc.Text"><value>選擇 FluentCleaner 在您的裝置上的外觀。</value></data>

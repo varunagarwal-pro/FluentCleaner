@@ -1,8 +1,7 @@
 [<a href="README.md">English</a>]| [<a href="README_ID.md">Indonesia</a>]| [<a href="README_PL.md">Polski</a>]| [<a href="README_VI.md">Tiếng Việt</a>]| [<a href="README_AR.md">العربية</a>]
 
-> [!TIP]
-> **masih pakai CCleaner?** 👉 [builtbybel.github.io/FluentCleaner/switch](https://builtbybel.github.io/FluentCleaner/switch)
-> alasan orang-orang beralih, perbandingan langsung, tanpa hitungan marketing.
+> [!NOTE]
+> 💙 **free, no ads, no Pro version.** if FluentCleaner saved you a few GB, [support it here](https://builtbybel.github.io/FluentCleaner/support). PayPal, card or Ko-fi, any amount.
 
 > [!WARNING]
 > **situs download palsu benar-benar ada.** satu-satunya sumber resmi hanyalah repo ini ([Releases](https://github.com/builtbybel/FluentCleaner/releases)), [Microsoft Store](https://apps.microsoft.com/detail/9N7FRSWZ400T), [builtbybel.github.io/FluentCleaner](https://builtbybel.github.io/FluentCleaner), dan winget. selain itu, serapi apa pun tampilannya (termasuk fluentcleaner.org yang lama), bukan dari saya. 🛡️
@@ -108,9 +107,7 @@ klik kanan > save as pada tautan di atas, semuanya mengarah langsung ke file men
 
 tidak ada perusahaan di balik ini, tanpa investor, tanpa departemen pemasaran. cuma satu orang yang bikin alat karena alternatif yang ada makin tahun makin bobrok. setiap bentuk dukungan sangat berarti untuk menjaga proyek ini tetap jalan
 
-| PayPal | Ko-fi |
-|---|---|
-| [Donasi lewat PayPal](https://www.paypal.com/donate/?hosted_button_id=99X8UQJQP96WN) | [Dukung di Ko-fi](https://ko-fi.com/builtbybel) |
+👉 **[builtbybel.github.io/FluentCleaner/support](https://builtbybel.github.io/FluentCleaner/support)**: PayPal, card or Ko-fi, any amount
 
 awal yang kecil, persis seperti CCleaner di masa awalnya
 
@@ -327,7 +324,7 @@ bisa, kalau Anda mau 😄
 FluentCleaner adalah proyek satu orang, bukan perusahaan bernilai jutaan dolar dengan investor dan departemen pemasaran.
 
 Kalau Anda ingin mendukung pengembangannya secara finansial, Anda bisa melakukannya di sini:
-[PayPal](https://www.paypal.com/donate/?hosted_button_id=99X8UQJQP96WN)
+[builtbybel.github.io/FluentCleaner/support](https://builtbybel.github.io/FluentCleaner/support)
 
 
 </details>

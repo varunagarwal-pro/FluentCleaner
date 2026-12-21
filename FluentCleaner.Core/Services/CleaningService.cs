@@ -383,11 +383,13 @@ public class CleaningService(ICleanerHost host)
 #endif
         bool entryRequestsTruncate = result.Entry.FileKeys.Any(fk => (fk.Flag & FileKeyFlag.Truncate) != 0);
         var registryExclusions = BuildRegistryExclusions(result.Entry);
+        var fileExclusions = BuildFileExclusions(result.Entry);   // again here: an exclusion added after Analyze still counts
         var domainsToKeep = host.CookieDomainsToKeep;
 
         void CleanSingleFile(string file)
         {
             token.ThrowIfCancellationRequested();
+            if (IsExcluded(file, fileExclusions)) return;
             try
             {
                 if (result.Entry.IsCompactionOnly)
