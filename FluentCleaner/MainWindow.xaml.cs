@@ -27,11 +27,13 @@ public sealed partial class MainWindow : Window
 
         InsiderLabel.Text = AppInfo.InsiderSubtitle;                              //"Insider" next to the caption buttons
         AppMenuSearch.Text = ResourceService.Get("SearchBox/PlaceholderText");    //search entry in the app menu
+        AppMenuVersion.Text = $"FluentCleaner {AppInfo.VersionString} · {(AppInfo.IsInsider ? "Insider" : "Stable")}";   //bottom of the app menu
 
         DispatcherQueue.TryEnqueue(() =>                                          //queued: window shows ~50 ms sooner
         {
-            int i = 0;                                                            //pinned + last time's tabs:
-            foreach (var kind in TabSession.ToRestore()) AddTab(kind, lazy: i++ > 0);  //cleaner now, the rest on first click
+            var kinds = TabSession.ToRestore();                                   //pinned + last time's tabs, in their order
+            var cleaner = kinds.IndexOf(PluginCatalog.Cleaner);
+            for (int i = 0; i < kinds.Count; i++) AddTab(kinds[i], lazy: i != cleaner);   //cleaner now, the rest on first click
             Tabs.SelectedIndex = 0;
         });
         Closed += (_, _) => TabSession.Save(Tabs.TabItems.OfType<TabViewItem>()  //remember open tabs for next start
@@ -66,6 +68,7 @@ public sealed partial class MainWindow : Window
             Header = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
             IconSource = Icon(kind),
             Tag = frame,
+            // pinned tabs stay wherever they sit; a second copy from "+" can go again
             IsClosable = !IsPinned(kind) || Tabs.TabItems.OfType<TabViewItem>().Any(t => PageTypeOf(t.Tag as Frame) == kind.PageType),
             MinWidth = 180,
             MaxWidth = 240
