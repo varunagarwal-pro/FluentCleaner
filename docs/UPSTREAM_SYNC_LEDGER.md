@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `711a022`
+Last synced upstream SHA: `b222001`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -164,3 +164,10 @@ Row rules:
 | 139 | `add244f` | Cleaner tree: colored icon tiles per category, own icon for Adobe | NOT_APPLICABLE | DONE | - | FluentCleaner/ViewModels/CleanerCategoryViewModel.cs, FluentCleaner/Views/CleanerPage.xaml | kept local: Enterprise 28x28 rounded tinted pill containers, CategoryStylingResolver, and 3-tier SVG AppIconResolverService | docs/UPSTREAM_SYNC_LEDGER.md |
 | 140 | `2a9df73` | Cleaner tree: drop the accent bars next to ticked entries (#344) | NOT_APPLICABLE | DONE | - | FluentCleaner/Views/CleanerPage.xaml | kept local: Enterprise CleanerPage.xaml layout (upstream minimal tree row superseded by custom Enterprise UI) | docs/UPSTREAM_SYNC_LEDGER.md |
 | 141 | `711a022` | Cleaner tree: deep Windows blue for the Windows category | NOT_APPLICABLE | DONE | - | FluentCleaner/ViewModels/CleanerCategoryViewModel.cs | kept local: CategoryStylingResolver Windows accent palette (#60A5FA / #2260A5FA) tuned for dark slate Enterprise UI | docs/UPSTREAM_SYNC_LEDGER.md |
+| 142 | `c355b59` | feat(i18n): add Basque translation (eu, eu-ES) | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/eu.json, FluentCleaner/Plugins/Tweaks/Lang/eu-ES.ini, FluentCleaner/Strings/eu-ES/Resources.resw | arrived with base move onto b222001; eu-ES/Resources.resw normalized to LF | docs/UPSTREAM_SYNC_LEDGER.md |
+| 143 | `c46cea8` | Updated Lithuanian translation (lt, lt-LT) | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/lt.json, FluentCleaner/Strings/lt-LT/Resources.resw | arrived with base move onto b222001 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 144 | `18c5441` | Add Downloaded Installers entry, Ctrl+T for new tab, larger glyph without tile in Cleaner tree | REIMPLEMENT | DONE | `2872633` | FluentCleaner/MainWindow.xaml, FluentCleaner/Views/CleanerPage.xaml, Winapp2.ini | has:Winapp2.ini::Windows Downloaded Installers; has:FluentCleaner/MainWindow.xaml::NewTabFlyout; kept local: Enterprise 28x28 rounded tinted pills and 3-tier SVG AppIconResolverService in CleanerPage.xaml | docs/UPSTREAM_SYNC_LEDGER.md |
+| 145 | `e8925de` | Add Microsoft Teams (new) cache entry | ALREADY_PRESENT | DONE | - | Winapp2.ini | has:Winapp2.ini::Microsoft Teams (new); arrived with base move onto b222001 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 146 | `8a7287c` | Add Developer Build Leftovers entry | ALREADY_PRESENT | DONE | - | Winapp2.ini | has:Winapp2.ini::Developer Build Leftovers; arrived with base move onto b222001 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 147 | `ebe7ce5` | Merge pull request #340 (Lithuanian translation) | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/lt.json, FluentCleaner/Strings/lt-LT/Resources.resw | merge commit covered by row 143 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 148 | `b222001` | Merge pull request #338 (Basque translation) | ALREADY_PRESENT | DONE | - | FluentCleaner.Classic/Localization/eu.json, FluentCleaner/Plugins/Tweaks/Lang/eu-ES.ini, FluentCleaner/Strings/eu-ES/Resources.resw | merge commit covered by row 142 | docs/UPSTREAM_SYNC_LEDGER.md |
