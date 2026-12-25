@@ -1,6 +1,6 @@
 # Upstream Sync Ledger (FluentCleaner <- builtbybel/FluentCleaner)
 
-Last synced upstream SHA: `cadbcc5`
+Last synced upstream SHA: `711a022`
 Upstream repo path: `UNSET`
 Test command: `dotnet test FluentCleaner.Tests/FluentCleaner.Tests.csproj -c Release -p:Platform=x64 --nologo`
 Test count pattern: `Passed:\s+(\d+)`
@@ -157,3 +157,10 @@ Row rules:
 | 132 | `4569f85` | fix(cleaner): run cleaner clears search so every ticked entry gets its warning | REIMPLEMENT | DONE | `3510595` | FluentCleaner/Views/CleanerPage.xaml.cs | has:FluentCleaner/Views/CleanerPage.xaml.cs::ClearSearch() | docs/UPSTREAM_SYNC_LEDGER.md |
 | 133 | `7305e7d` | Remove Support the project from the app menu | REIMPLEMENT | DONE | `3510595` | FluentCleaner/MainWindow.xaml, FluentCleaner/MainWindow.xaml.cs | absent:AppMenuDonate; kept local GitHub_Click and Website_Click | docs/UPSTREAM_SYNC_LEDGER.md |
 | 134 | `cadbcc5` | Winapp2: clear File Explorer Home Recent list with Recent Documents (#337) | ALREADY_PRESENT | DONE | - | Winapp2.ini | arrived with base move onto cadbcc5 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 135 | `5294e18` | Winapp2: keep Task Manager's startup impact data out of Windows Logs (#342) | ALREADY_PRESENT | DONE | - | Winapp2.ini | arrived with base move onto 711a022; StartupInfo removed from Winapp2.ini | docs/UPSTREAM_SYNC_LEDGER.md |
+| 136 | `cd35873` | Winapp2: stop World of Tanks rule from wiping account data in *_cache folders (#341) | ALREADY_PRESENT | DONE | - | Winapp2.ini | arrived with base move onto 711a022; WorldofTanks\*_Cache removed from Winapp2.ini | docs/UPSTREAM_SYNC_LEDGER.md |
+| 137 | `e998125` | Winapp2: add Windows Program Usage History and Run & Address Bar History (#323) | ALREADY_PRESENT | DONE | - | Winapp2.ini | has:Winapp2.ini::Windows Program Usage History; has:Winapp2.ini::Windows Run & Address Bar History; arrived with base move onto 711a022 | docs/UPSTREAM_SYNC_LEDGER.md |
+| 138 | `8bea415` | Ask for a restart after a database update, keep the backup status on About apart | REIMPLEMENT | DONE | `0b2599a` | FluentCleaner/Views/Settings/AboutSettingsPage.xaml, FluentCleaner/Views/Settings/AboutSettingsPage.xaml.cs, FluentCleaner/Views/Settings/GeneralSettingsPage.xaml.cs | has:FluentCleaner/Views/Settings/AboutSettingsPage.xaml::BackupStatus; has:FluentCleaner/Views/Settings/GeneralSettingsPage.xaml.cs::AskRestartAsync; kept local: try/catch guard and using var _ Process.Start disposal in AskRestartAsync | docs/UPSTREAM_SYNC_LEDGER.md |
+| 139 | `add244f` | Cleaner tree: colored icon tiles per category, own icon for Adobe | NOT_APPLICABLE | DONE | - | FluentCleaner/ViewModels/CleanerCategoryViewModel.cs, FluentCleaner/Views/CleanerPage.xaml | kept local: Enterprise 28x28 rounded tinted pill containers, CategoryStylingResolver, and 3-tier SVG AppIconResolverService | docs/UPSTREAM_SYNC_LEDGER.md |
+| 140 | `2a9df73` | Cleaner tree: drop the accent bars next to ticked entries (#344) | NOT_APPLICABLE | DONE | - | FluentCleaner/Views/CleanerPage.xaml | kept local: Enterprise CleanerPage.xaml layout (upstream minimal tree row superseded by custom Enterprise UI) | docs/UPSTREAM_SYNC_LEDGER.md |
+| 141 | `711a022` | Cleaner tree: deep Windows blue for the Windows category | NOT_APPLICABLE | DONE | - | FluentCleaner/ViewModels/CleanerCategoryViewModel.cs | kept local: CategoryStylingResolver Windows accent palette (#60A5FA / #2260A5FA) tuned for dark slate Enterprise UI | docs/UPSTREAM_SYNC_LEDGER.md |
