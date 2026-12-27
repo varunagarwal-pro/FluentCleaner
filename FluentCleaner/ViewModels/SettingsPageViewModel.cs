@@ -40,6 +40,7 @@ public partial class SettingsPageViewModel : ObservableObject
     [ObservableProperty] public partial LanguageOption? SelectedLanguage { get; set; }
     [ObservableProperty] public partial bool   IsPortable { get; set; }         // true when settings.json sits next to exe
     [ObservableProperty] public partial string ActiveSettingsPath { get; set; } = AppSettings.ActiveSettingsPath;
+    [ObservableProperty] public partial string StatusText { get; set; } = "";
 
     private bool _refreshing;
 
