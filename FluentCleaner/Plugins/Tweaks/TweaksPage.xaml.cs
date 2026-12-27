@@ -24,9 +24,13 @@ public sealed partial class TweaksPage : Page, ISearchablePage, IRefreshablePage
         // scan once on first load, not again when the tab comes back
         Loaded += async (_, _) =>
         {
-            if (_scanned) return;
-            _scanned = true;
-            await ViewModel.ScanAsync();
+            try
+            {
+                if (_scanned) return;
+                _scanned = true;
+                await ViewModel.ScanAsync();
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
     }
 
@@ -62,7 +66,11 @@ public sealed partial class TweaksPage : Page, ISearchablePage, IRefreshablePage
         _applyItem = new MenuFlyoutItem();
         _applyItem.Click += async (_, _) =>
         {
-            if (_menuRow is { } row) await ViewModel.ApplyOneAsync(row);
+            try
+            {
+                if (_menuRow is { } row) await ViewModel.ApplyOneAsync(row);
+            }
+            catch (Exception ex) { ViewModel.StatusText = ex.Message; }
         };
 
         var copy = new MenuFlyoutItem { Text = ResourceService.Get("MenuCopyRegPath/Text") };
@@ -98,7 +106,7 @@ public sealed partial class TweaksPage : Page, ISearchablePage, IRefreshablePage
             using var reg = Registry.CurrentUser.CreateSubKey(
                 @"Software\Microsoft\Windows\CurrentVersion\Applets\Regedit", true);
             reg?.SetValue("LastKey", key, RegistryValueKind.String);
-            Process.Start(new ProcessStartInfo("regedit.exe") { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo("regedit.exe") { UseShellExecute = true });
         }
         catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
@@ -112,8 +120,12 @@ public sealed partial class TweaksPage : Page, ISearchablePage, IRefreshablePage
     // Forget() = re-read the ini files, new rules show up without restarting the app
     public async void Refresh()
     {
-        if (ViewModel.IsBusy) return;
-        Tweaks.TweakDatabase.Forget();
-        await ViewModel.ScanAsync();
+        try
+        {
+            if (ViewModel.IsBusy) return;
+            Tweaks.TweakDatabase.Forget();
+            await ViewModel.ScanAsync();
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 }

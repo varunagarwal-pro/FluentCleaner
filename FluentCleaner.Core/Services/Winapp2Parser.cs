@@ -44,7 +44,11 @@ public class Winapp2Parser
                 }
 
                 //Strip the trailing " *" Winapp2 uses to mark community entries
-                current = new CleanerEntry { Name = name.TrimEnd('*').TrimEnd() };
+                var cleanName = name.TrimEnd('*').TrimEnd();
+                bool isCompaction = cleanName.IndexOf("VACUUM", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   cleanName.IndexOf("Compact Databases", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   cleanName.IndexOf("Optimize & Compact Databases", StringComparison.OrdinalIgnoreCase) >= 0;
+                current = new CleanerEntry { Name = cleanName, IsCompactionOnly = isCompaction };
                 continue;
             }
 
@@ -60,10 +64,16 @@ public class Winapp2Parser
             if (value.Length == 0) continue;
 
             if (key.Equals("LangSecRef", StringComparison.OrdinalIgnoreCase)) { if (int.TryParse(value, out var n)) current.LangSecRef = n; }
-            else if (key.Equals("Section", StringComparison.OrdinalIgnoreCase)) current.Section = value;
+            else if (key.Equals("Section", StringComparison.OrdinalIgnoreCase))
+            {
+                current.Section = value;
+                if (value.Equals("Database Optimization", StringComparison.OrdinalIgnoreCase))
+                    current.IsCompactionOnly = true;
+            }
             else if (key.Equals("SpecialDetect", StringComparison.OrdinalIgnoreCase)) current.SpecialDetect = value;
             else if (key.Equals("Warning", StringComparison.OrdinalIgnoreCase)) current.Warning = value;
             else if (key.Equals("Default", StringComparison.OrdinalIgnoreCase)) current.Default = value.Equals("True", StringComparison.OrdinalIgnoreCase);
+            else if (key.Equals("RunningProcess", StringComparison.OrdinalIgnoreCase) || key.Equals("CloseProcesses", StringComparison.OrdinalIgnoreCase)) current.RunningProcess = value;
             else if (key.Equals("VolumeCache", StringComparison.OrdinalIgnoreCase)) current.VolumeCache = value;
             else if (RxDetect.IsMatch(key)) current.DetectKeys.Add(value);
             else if (RxDetectFile.IsMatch(key)) current.DetectFiles.Add(value);
@@ -73,6 +83,17 @@ public class Winapp2Parser
         }
 
         if (current is not null && IsValid(current)) { current.RawText = raw.ToString().TrimEnd(); entries.Add(current); }
+
+        foreach (var entry in entries)
+        {
+            if (entry.Default && IsSessionBreakingBrowserRule(entry))
+            {
+                entry.Default = false;
+                if (string.IsNullOrWhiteSpace(entry.Warning))
+                    entry.Warning = "May reset browser sync, site logins, certificates, or extension storage.";
+            }
+        }
+
         return entries;
     }
 
@@ -80,6 +101,61 @@ public class Winapp2Parser
     private static bool IsValid(CleanerEntry e) =>
         (e.DetectKeys.Count > 0 || e.DetectFiles.Count > 0 || e.SpecialDetect is not null) &&
         (e.FileKeys.Count > 0 || e.RegKeys.Count > 0 || e.VolumeCache is not null);
+
+    // Returns true when this entry may delete browser session data: sync tokens, logins, certificates,
+    // extension storage, service workers, or quota manager databases.
+    public static bool IsSessionBreakingBrowserRule(CleanerEntry entry)
+    {
+        if (!string.IsNullOrWhiteSpace(entry.Warning))
+            return true;
+
+        bool nameMatchesSession =
+            ContainsCI(entry.Name, "Sync Data")                   ||
+            ContainsCI(entry.Name, "Synced Tabs")                 ||
+            ContainsCI(entry.Name, "Storage Quota Manager")       ||
+            ContainsCI(entry.Name, "Privacy Sandbox")             ||
+            ContainsCI(entry.Name, "Website Permissions")         ||
+            ContainsCI(entry.Name, "Progressive Web Apps")        ||
+            ContainsCI(entry.Name, "Security & Threat Detection") ||
+            ContainsCI(entry.Name, "Web Browsing History")        ||
+            ContainsCI(entry.Name, "Web Browsing Cookies")        ||
+            ContainsCI(entry.Name, "Web Browsing Session")        ||
+            ContainsCI(entry.Name, "Saved Usernames")             ||
+            ContainsCI(entry.Name, "Passwords")                   ||
+            ContainsCI(entry.Name, "Cookies")                     ||
+            ContainsCI(entry.Name, "Web Storage")                 ||
+            ContainsCI(entry.Name, "Local Storage")               ||
+            ContainsCI(entry.Name, "Session Storage")             ||
+            ContainsCI(entry.Name, "IndexedDB")                   ||
+            ContainsCI(entry.Name, "Default App Handlers");
+
+        if (nameMatchesSession)
+            return true;
+
+        foreach (var fk in entry.FileKeys)
+        {
+            var combined = $"{fk.Path}|{fk.Pattern}";
+            if (ContainsCI(combined, "Login Data")        ||
+                ContainsCI(combined, "Web Data")          ||
+                ContainsCI(combined, "cookies.sqlite")    ||
+                ContainsCI(combined, "sessionstore")      ||
+                ContainsCI(combined, @"\Network\Cookies") ||
+                ContainsCI(combined, "|Cookies")          ||
+                ContainsCI(combined, @"\Local Storage")   ||
+                ContainsCI(combined, @"\Session Storage") ||
+                ContainsCI(combined, @"\IndexedDB")       ||
+                ContainsCI(combined, @"\storage\default") ||
+                (ContainsCI(combined, "EBWebView") && (ContainsCI(combined, "Cookies") || ContainsCI(combined, "Session") || ContainsCI(combined, "Storage") || ContainsCI(combined, "Login Data") || ContainsCI(combined, "Web Data"))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ContainsCI(string source, string value) =>
+        source.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
 
     public async Task<List<CleanerEntry>> ParseFileAsync(string filePath)
     {
@@ -92,8 +168,26 @@ public class Winapp2Parser
         // Winapp3 has no Default= lines, missing Default = ticked, so everything got ticked.
         // done here, not in the file, Winapp3.ini gets replaced on every update
         if (Path.GetFileName(filePath).Equals("Winapp3.ini", StringComparison.OrdinalIgnoreCase))
+        {
             foreach (var entry in entries)
                 entry.Default = false;
+        }
+        else
+        {
+            // Override Default for entries that would silently delete session-critical browser data.
+            // Winapp2.ini omits Default=False on several browser sync/login/cert entries.
+            // A user who clicks "Select Defaults" and runs the cleaner would lose passwords and
+            // sync state without any visible warning. Force these to unchecked + add a warning.
+            foreach (var entry in entries)
+            {
+                if (entry.Default && IsSessionBreakingBrowserRule(entry))
+                {
+                    entry.Default = false;
+                    if (string.IsNullOrWhiteSpace(entry.Warning))
+                        entry.Warning = "May reset browser sync, site logins, certificates, or extension storage.";
+                }
+            }
+        }
 
         return entries;
     }
