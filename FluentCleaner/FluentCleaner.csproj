@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
@@ -102,8 +102,13 @@
     <Compile Include="..\FluentCleaner.Core\Services\CookieService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\CustomEntryService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\DetectionService.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\LockedFileFilter.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\PathExpander.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\ProcessDetectionService.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\RegistryHelpers.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorService.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\SqliteCompactorTargets.cs" Visible="false" />
+    <Compile Include="..\FluentCleaner.Core\Services\UninstallCommandParser.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\Winapp2Parser.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\WinSqlite.cs" Visible="false" />
     <Compile Include="..\FluentCleaner.Core\Services\WinSysCleaner.cs" Visible="false" />
@@ -137,10 +142,22 @@
     <Content Include="Assets\AppIcon.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="Assets\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\AppIcons\*.svg">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\Winapp2.ini">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="..\Winsys.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\Winsys2.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="WindowsSystemRules.ini">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

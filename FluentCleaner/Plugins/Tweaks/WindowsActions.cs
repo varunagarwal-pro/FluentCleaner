@@ -10,10 +10,13 @@ internal static class WindowsActions
     private const uint WmSettingChange = 0x001A;    // setting changed, reread it
     private const uint SmtoAbortIfHung = 0x0002;    // skip hung apps
 
-    //tells Explorer and open apps to reload theme/taskbar settings
-    public static void NotifyShellSettingsChanged() =>
+    //asks Explorer and open apps to pick up theme and taskbar registry changes
+    public static void NotifyShellSettingsChanged()
+    {
         SendMessageTimeout(new IntPtr(HwndBroadcast), WmSettingChange, IntPtr.Zero,
             "ImmersiveColorSet", SmtoAbortIfHung, 100, out _);
+        Services.ShellNotification.NotifyAssocChanged();
+    }
 
     //kills explorer in this session and waits for it to come back;
     //some values are only read at startup. errors are ignored
@@ -21,13 +24,16 @@ internal static class WindowsActions
     {
         try
         {
-            var session = Process.GetCurrentProcess().SessionId;
-            foreach (var process in Process.GetProcessesByName("explorer")
-                         .Where(process => process.SessionId == session))
+            using var current = Process.GetCurrentProcess();
+            var session = current.SessionId;
+            foreach (var process in Process.GetProcessesByName("explorer"))
             {
-                process.Kill();
-                process.WaitForExit(3000);
-                process.Dispose();
+                using (process)
+                {
+                    if (process.SessionId != session) continue;
+                    process.Kill();
+                    process.WaitForExit(3000);
+                }
             }
             Thread.Sleep(400);
             var running = Process.GetProcessesByName("explorer");
@@ -35,7 +41,9 @@ internal static class WindowsActions
             foreach (var process in running) process.Dispose();
             //windows usually restarts it by itself, this is just the fallback
             if (!shellReturned)
-                Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+            {
+                using var _ = Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+            }
         }
         catch { }
     }

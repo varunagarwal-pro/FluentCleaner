@@ -1,4 +1,3 @@
-using FluentCleaner.Services;
 using FluentCleaner.ViewModels;
 using FluentCleaner.Views.Settings;
 using Microsoft.UI.Xaml;
@@ -36,7 +35,6 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
-        SupportButton.Content = ResourceService.Get("AppMenuDonate/Text");   // "Support the project", already translated
 
         // x:Uid already put the translated name in, the glyph just goes in front of it
         foreach (var item in SettingsNav.Items.OfType<ListViewItem>())
@@ -47,7 +45,7 @@ public sealed partial class SettingsPage : Page
                     Children = { new FontIcon { Glyph = glyph, FontSize = 16 }, new TextBlock { Text = name } }
                 };
 
-        SettingsNav.SelectedIndex = 0;   // opens General
+        SettingsNav.SelectedIndex = 2;   // opens General
 
         // every time the tab shows: re-read settings.json (a right-click exclusion may have changed it)
         Loaded += (_, _) => ViewModel.Refresh();
@@ -55,14 +53,8 @@ public sealed partial class SettingsPage : Page
 
     private void SettingsNav_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (SectionFrame is null) return;
         if (SettingsNav.SelectedItem is not ListViewItem { Tag: string tag } || !Sections.TryGetValue(tag, out var page)) return;
         SectionFrame.Navigate(page, ViewModel, new SuppressNavigationTransitionInfo());
     }
-
-    // --- Donation banner --------------------------------------------------
-
-    private void DonationBanner_Dismiss(object sender, RoutedEventArgs e) =>
-        DonationBanner.IsOpen = false;
-
-    private async void Link_Donate(object sender, RoutedEventArgs e) => await AppLinks.OpenAsync(AppLinks.Donate);
 }
