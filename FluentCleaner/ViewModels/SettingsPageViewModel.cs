@@ -1,4 +1,4 @@
-﻿using FluentCleaner.Models;
+using FluentCleaner.Models;
 using FluentCleaner.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
