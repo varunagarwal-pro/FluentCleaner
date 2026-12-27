@@ -5,14 +5,18 @@ namespace FluentCleaner.Plugins.Tweaks;
 //reads the tweak ini files;new tweaks = just edit the ini, no new build
 internal static class TweakDatabase
 {
+    private static readonly object Gate = new();
     private static List<Tweak>? _all;                   // cached until Forget()
 
-    public static List<Tweak> All => _all ??= Read();   // sorted by category, then name
+    public static List<Tweak> All
+    {
+        get { lock (Gate) return _all ??= Read(); }     // sorted by category, then name
+    }
 
     //reload rules and language files on next access
     public static void Forget()
     {
-        _all = null;
+        lock (Gate) _all = null;
         RuleText.Forget();
     }
 

@@ -466,4 +466,9 @@ Una ruta por línea: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\App
   <data name="SC_Close"><value>Cerrar</value></data>
   <data name="AppMenuCommands.Text"><value>Paleta de comandos</value></data>
   <data name="PaletteBox.PlaceholderText"><value>Comandos o una entrada como firefox para analizar o limpiar…</value></data>
+
+  <!-- Custom / local strings preserved across upstream sync -->
+  <data name="St_MenuSelectDefaults"><value>Seleccionar predeterminados</value></data>
+  <data name="St_ScanComplete"><value>Análisis finalizado: {0} archivos, {1} entradas del Registro ({2})</value></data>
+  <data name="BtnApplyPath.Content"><value>Aplicar</value></data>
 </root>

@@ -298,4 +298,9 @@
   <data name="AppMenuUpdates.Text"><value>检查更新</value></data>
   <data name="AppMenuCommands.Text"><value>命令面板</value></data>
   <data name="PaletteBox.PlaceholderText"><value>命令，或输入条目（如 firefox）进行分析或清理…</value></data>
+
+  <!-- Custom / local strings preserved across upstream sync -->
+  <data name="Cookies_IntelligentScan"><value>✨ 智能扫描</value></data>
+  <data name="Cookies_IntelligentScanning"><value>正在扫描身份验证和登录 Cookie...</value></data>
+  <data name="Cookies_IntelligentResult"><value>已将 {0} 个登录域名添加到保留列表（共检测到 {1} 个）。</value></data>
 </root>
