@@ -186,15 +186,25 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- link to AppRules.ini, looks like "Share selection" in the cleaner -->
-            <HyperlinkButton FontSize="11"
-                             Padding="0" MinWidth="0" MinHeight="0"
-                             VerticalAlignment="Center"
-                             Click="Rules_Click">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xEA86;" FontSize="14" />
-                    <TextBlock Text="AppRules.ini" />
+            <!-- the count is the menu, same as in the cleaner. AppRules.ini lives in there too -->
+            <HyperlinkButton Style="{StaticResource StatusBarLinkStyle}" Click="Menu_Click"
+                             AutomationProperties.Name="{x:Bind ViewModel.SelectionText, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" />
+                    <FontIcon Glyph="&#xE70D;" FontSize="9" />
                 </StackPanel>
+                <FlyoutBase.AttachedFlyout>
+                    <MenuFlyout Placement="TopEdgeAlignedLeft">
+                        <MenuFlyoutItem x:Uid="MenuSelectAll" Command="{x:Bind ViewModel.SelectAllCommand}" />
+                        <MenuFlyoutItem x:Uid="MenuSelectNone" Command="{x:Bind ViewModel.SelectNoneCommand}" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="AppRules.ini" Click="Rules_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xEA86;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </FlyoutBase.AttachedFlyout>
             </HyperlinkButton>
 
             <TextBlock Grid.Column="1"

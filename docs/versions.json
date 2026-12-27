@@ -1,15 +1,16 @@
 {
   "classic": {
-    "version": "1.25.406",
+    "version": "1.25.416",
     "downloadUrl": "https://github.com/builtbybel/FluentCleaner/releases/latest/download/FluentCleaner-Classic-net48.zip"
   },
   "modern": {
-    "version": "26.12.26",
+    "version": "26.12.27",
     "downloadUrl": "https://github.com/builtbybel/FluentCleaner/releases/latest/download/FluentCleaner-win-x64.zip"
   },
   "whatsNew": {
-    "tag": "New in 26.12.26",
-    "title": "Ho ho ho 🎄",
-    "text": "FluentCleaner Wrapped is here: see how much junk you cleared in 2026 and share it in one click. Find it under + > Wrapped. Plus Russian and Turkish, and a lot of translation polish."
+    "tag": "New in 26.12.27",
+    "title": "Your rules, one click away",
+    "text": "Click Database in the status bar to switch Winapp2, Winsys2 or your own file on and off and update them, no restart. An orange dot tells you when they're getting old. Plus new entries, Basque and Ctrl+T for a new tab.",
+    "url": ""
   }
 }

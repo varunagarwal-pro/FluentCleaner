@@ -23,7 +23,6 @@ public partial class CleanerPageViewModel : ObservableObject
 
     private readonly List<ScanResult> _lastScan = [];       // hand-off between "Analyze" and "Clean"
     private List<CleanerEntry> _loadedEntries    = [];      // installed main-DB entries + all enabled custom entries (custom skips IsInstalled)
-    private List<string> _lastPaths = [];                   // stored so Refresh can reload without the paths being passed again
     private bool _suppressSave;                             // prevents N disk writes when SelectAll/SelectNone fires per-entry callbacks
     private bool _suppressMacroToggle;                      // prevents re-entrant loops when syncing macro-card switches
     private string? _lastAddedExclusionRule;                // supports 1-click Undo Exclusion from InfoBar
@@ -38,6 +37,9 @@ public partial class CleanerPageViewModel : ObservableObject
     private static readonly bool IsElevated =
         new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
     public DispatcherQueue? UiDispatcher { get; set; }
+
+    public string SelectionText => ResourceService.Fmt("St_StatusSelected",
+                                      Categories.Sum(c => c.Entries.Count(e => e.IsSelected)), Categories.Sum(c => c.Entries.Count));
 
     // --- Observable state ---------------------------------------------------
     [ObservableProperty] public partial ObservableCollection<CleanerCategoryViewModel> Categories { get; set; } = [];
@@ -466,12 +468,11 @@ public partial class CleanerPageViewModel : ObservableObject
 
     // --- Load ---------------------------------------------------------------
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private async Task RefreshAsync() => await LoadWinapp2Async(DatabasePaths());
-    private bool CanRefresh() => !IsBusy && _lastPaths.Count > 0;
+    private async Task RefreshAsync() => await LoadWinapp2Async(DatabasePaths());  // reloads from disk, with the databases switched on right now
+    private bool CanRefresh() => !IsBusy && _loadedEntries.Count > 0;
 
     public async Task LoadWinapp2Async(IList<string> filePaths)
     {
-        _lastPaths = [.. filePaths];
         IsBusy     = true;
         StatusText = ResourceService.Get("St_ParsingDatabases");
         try
@@ -491,6 +492,7 @@ public partial class CleanerPageViewModel : ObservableObject
             TotalInstalledRules = _loadedEntries.Count;
 
             RebuildVisibleCategories();
+            DropStaleResults();   // new rules, the old Analyze doesn't count anymore
             RefreshFooterMetadata();
             RefreshSystemDriveInfo();
 
@@ -511,6 +513,7 @@ public partial class CleanerPageViewModel : ObservableObject
         TotalInstalledRules = _loadedEntries.Count;
         AppIconResolverService.InvalidateMissCache();
         RebuildVisibleCategories();
+        DropStaleResults();
         RefreshFooterMetadata();
         RefreshCategoryState();
     }
@@ -586,6 +589,7 @@ public partial class CleanerPageViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanClean))]
     private async Task RunCleanerAsync()
     {
+        DropStaleResults();   // belt and braces: never clean by rules that aren't loaded anymore
         bool hadScanBeforePrune = _lastScan.Count > 0;
         PruneUnselectedScanResults();
         if (hadScanBeforePrune && _lastScan.Count == 0)
@@ -593,7 +597,6 @@ public partial class CleanerPageViewModel : ObservableObject
             StatusText = ResourceService.Get("St_NothingSelected");
             return;
         }
-
         if (_lastScan.Count == 0)
         {
             await AnalyzeAsync();
@@ -1153,6 +1156,7 @@ public partial class CleanerPageViewModel : ObservableObject
                         PruneUnselectedScanResults();
                         RefreshMacroCardsOnly();
                         OnPropertyChanged(nameof(SelectedCountSummary));
+                        OnPropertyChanged(nameof(SelectionText));   // any tick, by hand, select all or a seed, and the count follows
                     }
                 };
 
@@ -1250,6 +1254,7 @@ public partial class CleanerPageViewModel : ObservableObject
         OnPropertyChanged(nameof(IsNotEmpty));
         OnPropertyChanged(nameof(HasSearchText));
         OnPropertyChanged(nameof(CanRunCleaner));
+        OnPropertyChanged(nameof(SelectionText));
         OnPropertyChanged(nameof(SelectedCountSummary));
         AnalyzeCommand.NotifyCanExecuteChanged();
         RunCleanerCommand.NotifyCanExecuteChanged();
@@ -1466,6 +1471,17 @@ public partial class CleanerPageViewModel : ObservableObject
         if (existing is not null) RemoveScanResult(existing);
     }
 
+    // rules got reloaded (database switch, update, F5, custom file). results from the old ones go,
+    // or Run Cleaner and the detail pane's Delete would clean by rules that are gone or changed
+    private void DropStaleResults()
+    {
+        var stale = _lastScan.Where(r => !_loadedEntries.Contains(r.Entry)).ToList();
+        foreach (var result in stale) RemoveScanResult(result);
+        if (SelectedResultLine?.Result is { } open && !_loadedEntries.Contains(open.Entry)) SelectedResultLine = null;
+        if (stale.Count > 0) UpdateTotalsFromLastScan();
+    }
+
+    // stale result out of both places, memory and screen
     private void RemoveScanResult(ScanResult result)
     {
         _lastScan.Remove(result);

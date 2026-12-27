@@ -37,7 +37,9 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
             LeftPaneColumn.Width = new GridLength(savedWidth);
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         ViewModel.Categories.CollectionChanged += OnCategoriesChanged;
+        DatabasesLink.Changed += () => ViewModel.RefreshCommand.Execute(null);
 
         UpdateStatusBar();
         Loaded += async (_, _) =>
@@ -172,6 +174,9 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
     // --- ISearchablePage ----------------------------------------------------------
     public void OnSearch(string text) => ViewModel.SearchText = text;
 
+    // the count in the status bar is a link, links have no Flyout of their own
+    private void Menu_Click(object sender, RoutedEventArgs e) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
+
     // --- IPageActions ----------------------------------------------------------
     public void BuildActions(MenuFlyout flyout)
     {
@@ -231,7 +236,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         }
     }
 
-    // --- Status bar ----------------------------------------------------------
+    // --- Sorting -------------------------------------------------------------
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -266,6 +271,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         _isDialogOpen = true;
         try
         {
+            (Application.Current as App)?.MainWindow?.ClearSearch();
             await FluentSeedDialog.OpenAsync(ViewModel, XamlRoot, ActualTheme);
         }
         finally

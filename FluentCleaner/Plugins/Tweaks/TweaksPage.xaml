@@ -239,12 +239,33 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Button x:Uid="BtnTweaksScan"
-                    Grid.Column="0"
-                    Command="{x:Bind ViewModel.ScanCommand}"
-                    Style="{StaticResource AccentButtonStyle}"
-                    IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
-                    MinWidth="104" Height="30" />
+            <!-- Keep both the upstream selection-count/rules link and local 1-click Scan button -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <HyperlinkButton Style="{StaticResource StatusBarLinkStyle}" Click="Menu_Click"
+                                 AutomationProperties.Name="{x:Bind ViewModel.SelectionText, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Text="{x:Bind ViewModel.SelectionText, Mode=OneWay}" />
+                        <FontIcon Glyph="&#xE70D;" FontSize="9" />
+                    </StackPanel>
+                    <FlyoutBase.AttachedFlyout>
+                        <MenuFlyout Placement="TopEdgeAlignedLeft">
+                            <MenuFlyoutItem x:Uid="MenuSelectAll" Command="{x:Bind ViewModel.SelectAllCommand}" />
+                            <MenuFlyoutItem x:Uid="MenuSelectNone" Command="{x:Bind ViewModel.SelectNoneCommand}" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="WinRules.ini" Click="Rules_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xEA86;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </FlyoutBase.AttachedFlyout>
+                </HyperlinkButton>
+                <Button x:Uid="BtnTweaksScan"
+                        Command="{x:Bind ViewModel.ScanCommand}"
+                        Style="{StaticResource AccentButtonStyle}"
+                        IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
+                        MinWidth="104" Height="30" />
+            </StackPanel>
 
             <TextBlock Grid.Column="1"
                        Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"

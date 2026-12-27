@@ -176,6 +176,16 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+
+            <!-- status bar links (the count, Database): grey, accent on hover, the native HyperlinkButton way. one place, so they never drift apart again -->
+            <Style x:Key="StatusBarLinkStyle" TargetType="HyperlinkButton">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
