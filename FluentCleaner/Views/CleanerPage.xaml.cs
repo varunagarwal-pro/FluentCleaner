@@ -16,7 +16,8 @@ using WinRT.Interop;
 
 namespace FluentCleaner.Views;
 
-public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
+/// <summary>Cleaner page: entry tree on the left, results on the right, one footer.</summary>
+public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, IRefreshablePage, IPaletteSource
 {
     public CleanerPageViewModel ViewModel { get; } = new();
 
@@ -176,6 +177,13 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
 
     // the count in the status bar is a link, links have no Flyout of their own
     private void Menu_Click(object sender, RoutedEventArgs e) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
+
+    // F5 and Refresh in the app menu. CanExecute keeps a second load from starting while one runs
+    public void Refresh()
+    {
+        if (ViewModel.RefreshCommand.CanExecute(null))
+            ViewModel.RefreshCommand.Execute(null);
+    }
 
     // --- IPageActions ----------------------------------------------------------
     public void BuildActions(MenuFlyout flyout)
@@ -466,6 +474,50 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
+    // takes the entry straight from the result, the tree may be filtered by the search
+    private async void CleanDetail_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (ViewModel.SelectedResultLine?.Result?.Entry is { } entry)
+                await CleanEntryAsync(new CleanerEntryViewModel(entry));
+        }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
+    }
+
+    //the command bar (Ctrl+K): Database, and from two letters on the entries that match
+    // all loaded entries, not just what a search left in the tree. analyze or clean each, same road as the right-click menu
+    public IEnumerable<PaletteItem> CommandsFor(string text)
+    {
+        var database = ResourceService.Get("SectionDatabase/Text");
+        if (database.Contains(text, StringComparison.CurrentCultureIgnoreCase)) yield return new("", database, "", DatabasesLink.Open);
+        if (text.Length < 2) yield break;
+
+        // whole categories first, folder icon so they don't pass for an entry. only the ticked ones get analyzed or cleaned
+        foreach (var cat in ViewModel.Categories.Where(c => c.DisplayName.Contains(text, StringComparison.CurrentCultureIgnoreCase)).Take(3))
+        {
+            yield return new("", cat.AnalyzeText, "", async () => await ViewModel.AnalyzeCategoryAsync(cat));
+            yield return new("", cat.CleanText, "", async () => await CleanCategoryAsync(cat));
+        }
+
+        foreach (var entry in ViewModel.LoadedEntries.Where(x => x.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).Take(6))
+        {
+            // its row in the tree if it has one (size badge stays right), else a fresh one like the detail pane does
+            var e = ViewModel.Categories.SelectMany(c => c.Entries).FirstOrDefault(v => v.Entry == entry) ?? new CleanerEntryViewModel(entry);
+            yield return new("", ResourceService.Fmt("MenuAnalyzeNamed", e.Name), "", async () => await ViewModel.AnalyzeSingleEntryAsync(e));
+            yield return new("", ResourceService.Fmt("MenuCleanNamed", e.Name), "", async () => await CleanEntryAsync(e));
+        }
+    }
+
+    // same browser check and warnings as every other Clean button
+    private async Task CleanEntryAsync(CleanerEntryViewModel vm)
+    {
+        if (!await CheckRunningBrowsersAsync(new[] { vm })) return;
+        if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForEntry(vm))) return;
+
+        await ViewModel.CleanSingleEntryAsync(vm);
+    }
+
     private async void EntryExplain_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -521,15 +573,18 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         try
         {
             if (sender is MenuFlyoutItem { Tag: CleanerCategoryViewModel vm })
-            {
-                var selected = vm.Entries.Where(e => e.IsSelected).ToList();
-                if (!await CheckRunningBrowsersAsync(selected)) return;
-                if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForCategory(vm))) return;
-
-                await ViewModel.CleanCategoryAsync(vm);
-            }
+                await CleanCategoryAsync(vm);
         }
         catch (Exception ex) { ViewModel.StatusText = ex.Message; }
+    }
+
+    // the ticked ones in the category, after the same browser check and warnings. right-click and command bar both go here
+    private async Task CleanCategoryAsync(CleanerCategoryViewModel vm)
+    {
+        if (!await CheckRunningBrowsersAsync(vm.Entries.Where(entry => entry.IsSelected).ToList())) return;
+        if (!await ConfirmWarningsAsync(ViewModel.GetWarningsForCategory(vm))) return;
+
+        await ViewModel.CleanCategoryAsync(vm);
     }
 
     private async void RunCleaner_Click(object sender, RoutedEventArgs e)

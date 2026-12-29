@@ -25,6 +25,15 @@ public interface IRefreshablePage
     void Refresh();
 }
 
+/// <summary>
+/// Anything that adds its own lines (the page in front, settings) to the command bar (Ctrl+K): they get what's typed, hand back what fits.
+/// </summary>
+public interface IPaletteSource
+{
+    IEnumerable<PaletteItem> CommandsFor(string text);
+}
+
+// flyout.AddItem("Text", () => ...): a menu entry in one line instead of three. pages build their app menu items with it
 public static class MenuFlyoutExtensions
 {
     public static void AddItem(this MenuFlyout flyout, string label, Action action)

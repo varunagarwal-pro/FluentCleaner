@@ -17,7 +17,6 @@
        MAIN WINDOW
   ============================================================ -->
   <data name="NavCleaner.Content"><value>Dọn dẹp</value></data>
-  <data name="NavTerminal.Content"><value>Terminal</value></data>
   <data name="NavCustom.Content"><value>Tùy chỉnh</value></data>
   <data name="SearchBox.PlaceholderText"><value>Tìm kiếm</value></data>
 
@@ -27,9 +26,6 @@
   <!-- Main Window — donation TeachingTip -->
   <data name="DonationBanner.Title"><value>Bạn thích FluentCleaner chứ?</value></data>
   <data name="DonationBanner.Subtitle"><value>Nếu ứng dụng này giúp bạn tiết kiệm thời gian, hãy cân nhắc ủng hộ quá trình phát triển.</value></data>
-  <data name="Donation_OtherAmount"><value>Số tiền khác…</value></data>
-  <data name="BtnDonatePayPal.Content"><value>PayPal</value></data>
-  <data name="BtnDonateKoFi.Content"><value>Ko-fi</value></data>
   <data name="BtnDonateLater.Content"><value>Để sau</value></data>
 
   <!-- ============================================================
@@ -57,7 +53,6 @@
   <data name="St_AppPersonal"><value>Của bạn</value></data>
   <data name="St_AppRemoved"><value>Đã gỡ</value></data>
   <data name="St_AppsAllLevels"><value>Tất cả mức đánh giá</value></data>
-  <data name="St_AppsFound"><value>Đã liệt kê {0} ứng dụng.</value></data>
   <data name="St_AppsRemoved"><value>Đã gỡ {0} ứng dụng.</value></data>
   <data name="St_AppsStarted"><value>{0} đã mở cửa sổ trình gỡ cài đặt.</value></data>
   <data name="St_AppsFailedList"><value>Thất bại: {0}</value></data>
@@ -120,7 +115,6 @@
   <data name="BtnTweaksApply.Content"><value>Áp dụng mục đã chọn</value></data>
   <data name="St_TweakApply"><value>Áp dụng</value></data>
   <data name="St_TweakReset"><value>Đặt lại</value></data>
-  <data name="St_TweaksChecked"><value>Đã kiểm tra {0} thiết lập.</value></data>
   <data name="St_TweaksScanFailed"><value>Không thể kiểm tra danh mục tinh chỉnh</value></data>
   <data name="St_TweaksApplied"><value>Đã áp dụng {0}, đặt lại {1}.</value></data>
   <data name="St_TweaksPartly"><value>Đã áp dụng {0}, đặt lại {1}, thất bại {2}.</value></data>
@@ -169,7 +163,6 @@
 
   <!-- Cleaner Page — IPageActions (built in code) -->
   <data name="St_MenuSelectAll"><value>Chọn tất cả</value></data>
-  <data name="St_MenuSelectNone"><value>Bỏ chọn tất cả</value></data>
   <data name="St_MenuRefresh"><value>Làm mới</value></data>
 
   <!-- Cleaner Page — detail view labels -->
@@ -250,7 +243,6 @@
   <data name="SettingsTitle.Text"><value>Cài đặt</value></data>
 
   <!-- Settings Page — database download progress -->
-  <data name="LblDownloading.Text"><value>Đang tải xuống…</value></data>
   <!-- Settings Page — donation InfoBar -->
   <data name="DonationBar.Title"><value>Ủng hộ FluentCleaner</value></data>
   <data name="DonationBar.Message"><value>Chọn số tiền và đơn vị tiền tệ cho PayPal, hoặc ủng hộ dự án qua Ko-fi.</value></data>
@@ -274,7 +266,6 @@
   <data name="PluginDescTweaks"><value>Các thiết lập Windows bạn có thể bật tắt và khôi phục lại bất cứ lúc nào</value></data>
   <data name="PluginDescApps"><value>Gỡ bỏ các ứng dụng cài sẵn cùng Windows</value></data>
   <data name="PluginDescCookies"><value>Giữ đăng nhập ở những trang quan trọng, dọn sạch phần còn lại</value></data>
-  <data name="PluginDescTerminal"><value>Trình dọn dẹp điều khiển bằng dòng lệnh thay vì nhấp chuột</value></data>
   <data name="PluginDescCustom"><value>Quy tắc riêng của bạn cho những mục Winapp2 chưa hỗ trợ</value></data>
   <data name="LblPluginsDesc.Text"><value>Chọn các mục xuất hiện trong menu +. Plugin bị tắt sẽ không được tải. Các tab đang mở vẫn giữ nguyên cho đến khi bạn đóng chúng.</value></data>
   <data name="LblLanguage.Text"><value>Ngôn ngữ</value></data>
@@ -418,24 +409,6 @@ Mỗi dòng một quy tắc: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Soft
   <!-- ============================================================
        TERMINAL / CLI
   ============================================================ -->
-  <data name="TerminalPlaceholder.PlaceholderText"><value>clean firefox  ·  analyze chrome  ·  help</value></data>
-  <data name="CLI_Welcome"><value>FluentCleaner Terminal đã sẵn sàng.</value></data>
-  <data name="CLI_Databases"><value>Cơ sở dữ liệu: {0} đang bật — phát hiện {1} mục</value></data>
-  <data name="CLI_HelpHint"><value>Gõ 'help' để xem danh sách lệnh.</value></data>
-  <data name="CLI_Version"><value>  FluentCleaner {0}</value></data>
-  <data name="CLI_UnknownCommand"><value>  Lệnh không hợp lệ '{0}'. Gõ 'help'.</value></data>
-  <data name="CLI_NoDrives"><value>  Không tìm thấy ổ đĩa nào.</value></data>
-  <data name="CLI_ThemeUsage"><value>  Cách dùng: theme dark | light | system</value></data>
-  <data name="CLI_ThemeSet"><value>  Đã đặt chủ đề thành '{0}'.</value></data>
-  <data name="CLI_NoMatch"><value>  Không có mục nào khớp với '{0}'.</value></data>
-  <data name="CLI_CleanEntry"><value>  {0}: {1} mục · {2}</value></data>
-  <data name="CLI_CleanDone"><value>  Hoàn tất — đã xóa {0} mục · giải phóng {1}.</value></data>
-  <data name="CLI_NothingToClean"><value>  Không có gì để dọn.</value></data>
-  <data name="CLI_AnalyzeEntry"><value>  {0}: {1} tệp · {2} registry · {3}</value></data>
-  <data name="CLI_AnalyzeTotal"><value>  Tổng cộng: tìm thấy {0}.</value></data>
-  <data name="CLI_NothingFound"><value>  Không tìm thấy gì.</value></data>
-  <data name="CLI_ListEntries"><value>  — {0} mục.</value></data>
-  <data name="CLI_ListCategories"><value>  — {0} danh mục.</value></data>
 
   <!-- Settings navigator / Cookie Manager -->
   <data name="SettingsNavGeneral.Content"><value>Chung</value></data>
@@ -490,4 +463,6 @@ Mỗi dòng một quy tắc: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Soft
   <data name="SC_Apply"><value>Áp dụng và phân tích</value></data>
   <data name="SC_Restore"><value>Lựa chọn trước đó</value></data>
   <data name="SC_Close"><value>Đóng</value></data>
+  <data name="AppMenuCommands.Text"><value>Thanh lệnh</value></data>
+  <data name="PaletteBox.PlaceholderText"><value>Lệnh, hoặc mục như firefox để phân tích hoặc dọn dẹp…</value></data>
 </root>

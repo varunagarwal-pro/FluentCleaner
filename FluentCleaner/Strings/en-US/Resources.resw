@@ -17,7 +17,6 @@
        MAIN WINDOW
   ============================================================ -->
   <data name="NavCleaner.Content"><value>Cleaner</value></data>
-  <data name="NavTerminal.Content"><value>Terminal</value></data>
   <data name="NavCustom.Content"><value>Custom</value></data>
   <data name="SearchBox.PlaceholderText"><value>Search</value></data>
 
@@ -27,9 +26,6 @@
   <!-- Main Window — donation TeachingTip -->
   <data name="DonationBanner.Title"><value>Enjoying FluentCleaner?</value></data>
   <data name="DonationBanner.Subtitle"><value>If this app saves you time, consider supporting its development.</value></data>
-  <data name="Donation_OtherAmount"><value>Other amount…</value></data>
-  <data name="BtnDonatePayPal.Content"><value>PayPal</value></data>
-  <data name="BtnDonateKoFi.Content"><value>Ko-fi</value></data>
   <data name="BtnDonateLater.Content"><value>Maybe later</value></data>
 
   <!-- ============================================================
@@ -57,7 +53,6 @@
   <data name="St_AppPersonal"><value>Yours</value></data>
   <data name="St_AppRemoved"><value>Removed</value></data>
   <data name="St_AppsAllLevels"><value>All ratings</value></data>
-  <data name="St_AppsFound"><value>{0} apps listed.</value></data>
   <data name="St_AppsRemoved"><value>{0} uninstalled.</value></data>
   <data name="St_AppsStarted"><value>{0} left an uninstaller window open.</value></data>
   <data name="St_AppsFailedList"><value>Failed: {0}</value></data>
@@ -120,7 +115,6 @@
   <data name="BtnTweaksApply.Content"><value>Apply selected</value></data>
   <data name="St_TweakApply"><value>Apply</value></data>
   <data name="St_TweakReset"><value>Reset</value></data>
-  <data name="St_TweaksChecked"><value>{0} settings checked.</value></data>
   <data name="St_TweaksScanFailed"><value>The catalogue could not be checked</value></data>
   <data name="St_TweaksApplied"><value>{0} applied, {1} reset.</value></data>
   <data name="St_TweaksPartly"><value>{0} applied, {1} reset, {2} failed.</value></data>
@@ -169,8 +163,6 @@
 
   <!-- Cleaner Page — IPageActions (built in code) -->
   <data name="St_MenuSelectAll"><value>Select all</value></data>
-  <data name="St_MenuSelectNone"><value>Select none</value></data>
-  <data name="St_MenuSelectDefaults"><value>Restore default state</value></data>
   <data name="St_MenuRefresh"><value>Refresh</value></data>
 
   <!-- Cleaner Page — detail view labels -->
@@ -215,13 +207,15 @@
   <data name="St_Loading"><value>Loading Winapp2.ini...</value></data>
 
   <!-- Cleaner Page — status bar (built in code from these parts) -->
-  <data name="St_StatusSelected"><value>{0} of {1} selected</value></data>  <data name="St_DetailMore"><value>… and {0:N0} more</value></data>
+  <data name="St_StatusSelected"><value>{0} of {1} selected</value></data>
+    <data name="St_DetailMore"><value>… and {0:N0} more</value></data>
 
   <data name="St_ParsingDatabases"><value>Parsing databases...</value></data>
   <data name="St_AnalysisReady"><value>Analysis ready — {0} apps found in {1} entries.</value></data>
   <data name="St_NothingSelected"><value>Nothing selected.</value></data>
   <data name="St_Scanning"><value>Scanning...</value></data>
-  <data name="St_ScanComplete"><value>Analysis complete: {2} to be removed, {0} files and {1} registry items. Nothing has been deleted yet.</value></data>
+  <data name="St_ScanCompleteTitle"><value>Analysis complete</value></data>
+  <data name="St_ScanCompleteDetail"><value>{0} files · {1} registry items · nothing deleted yet</value></data>
   <data name="St_ScanCancelled"><value>Scan cancelled.</value></data>
   <data name="St_Cleaning"><value>Cleaning...</value></data>
   <data name="St_CleanDone"><value>Cleaning complete — {0} freed, {1} skipped (files in use)</value></data>
@@ -238,14 +232,10 @@
   <data name="St_EntryScanningProgress"><value>Scanning {0}...</value></data>
   <data name="St_ExcludedFile"><value>Excluded: {0}</value></data>
   <data name="St_ExcludedFolder"><value>Excluded: {0}</value></data>
-  <data name="St_ProcessRunningWarning"><value>{0} is currently running. Close it to clean locked cache files.</value></data>
-  <data name="St_ProcessRunningBadge"><value>In Use</value></data>
 
   <!-- CleaningService progress messages -->
   <data name="Prog_Deleted"><value>Deleted: {0}</value></data>
   <data name="Prog_Registry"><value>Registry: {0}</value></data>
-  <data name="Prog_ShellRefreshed"><value>Refreshed Windows Shell icon cache</value></data>
-  <data name="Prog_Truncated"><value>Truncated: {0}</value></data>
 
   <!-- ============================================================
        SETTINGS PAGE — static XAML strings (x:Uid)
@@ -253,7 +243,6 @@
   <data name="SettingsTitle.Text"><value>Settings</value></data>
 
   <!-- Settings Page — database download progress -->
-  <data name="LblDownloading.Text"><value>Downloading…</value></data>
   <!-- Settings Page — donation InfoBar -->
   <data name="DonationBar.Title"><value>Support FluentCleaner</value></data>
   <data name="DonationBar.Message"><value>Choose an amount and currency for PayPal, or support the project through Ko-fi.</value></data>
@@ -277,7 +266,6 @@
   <data name="PluginDescTweaks"><value>Windows settings you can flip and flip back</value></data>
   <data name="PluginDescApps"><value>Kick out the apps that came with Windows</value></data>
   <data name="PluginDescCookies"><value>Stay signed in where it matters, clean the rest</value></data>
-  <data name="PluginDescTerminal"><value>The cleaner, typed instead of clicked</value></data>
   <data name="PluginDescCustom"><value>Your own rules for the stuff Winapp2 doesn't know</value></data>
   <data name="LblPluginsDesc.Text"><value>Choose what the + menu offers. A plugin you switch off isn't loaded at all. Tabs that are already open stay until you close them.</value></data>
   <data name="LblLanguage.Text"><value>Language</value></data>
@@ -295,7 +283,6 @@
   <data name="BtnUpdateWinapp3.Content"><value>Update</value></data>
   <data name="TxtCustomPath.PlaceholderText"><value>Custom database path (.ini)</value></data>
   <data name="BtnBrowse.Content"><value>Browse…</value></data>
-  <data name="BtnApplyPath.Content"><value>Apply</value></data>
   <data name="BtnRemovePath.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Remove custom database</value></data>
   <data name="BtnRemovePath.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name"><value>Remove custom database</value></data>
   <data name="SectionPostClean.Text"><value>Post-clean tasks</value></data>
@@ -335,7 +322,6 @@ One rule per line: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\App</
   <data name="LblCopyright.Text"><value>© 2026 A Belim app creation</value></data>
   <!-- (LblTranslatorCredit is defined at the top of this file) -->
   <data name="BtnGitHub.Content"><value>GitHub</value></data>
-  <data name="BtnWebsite.Content"><value>Website</value></data>
   <data name="BtnReportIssue.Content"><value>Report an issue</value></data>
   <data name="BtnFAQ.Content"><value>FAQ</value></data>
   <data name="LblInsiderBadge.Text"><value>INSIDER</value></data>
@@ -423,24 +409,6 @@ One rule per line: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\App</
   <!-- ============================================================
        TERMINAL / CLI
   ============================================================ -->
-  <data name="TerminalPlaceholder.PlaceholderText"><value>clean firefox  ·  analyze chrome  ·  help</value></data>
-  <data name="CLI_Welcome"><value>FluentCleaner Terminal online.</value></data>
-  <data name="CLI_Databases"><value>Databases: {0} active — {1} detected entries</value></data>
-  <data name="CLI_HelpHint"><value>Type 'help' for commands.</value></data>
-  <data name="CLI_Version"><value>  FluentCleaner {0}</value></data>
-  <data name="CLI_UnknownCommand"><value>  Unknown command '{0}'. Type 'help'.</value></data>
-  <data name="CLI_NoDrives"><value>  No drives found.</value></data>
-  <data name="CLI_ThemeUsage"><value>  Usage: theme dark | light | system</value></data>
-  <data name="CLI_ThemeSet"><value>  Theme set to '{0}'.</value></data>
-  <data name="CLI_NoMatch"><value>  No entries matching '{0}'.</value></data>
-  <data name="CLI_CleanEntry"><value>  {0}: {1} items · {2}</value></data>
-  <data name="CLI_CleanDone"><value>  Done — {0} items removed · {1} freed.</value></data>
-  <data name="CLI_NothingToClean"><value>  Nothing to clean.</value></data>
-  <data name="CLI_AnalyzeEntry"><value>  {0}: {1} files · {2} registry · {3}</value></data>
-  <data name="CLI_AnalyzeTotal"><value>  Total: {0} found.</value></data>
-  <data name="CLI_NothingFound"><value>  Nothing found.</value></data>
-  <data name="CLI_ListEntries"><value>  — {0} entries.</value></data>
-  <data name="CLI_ListCategories"><value>  — {0} categories.</value></data>
 
   <!-- Settings navigator / Cookie Manager -->
   <data name="SettingsNavGeneral.Content"><value>General</value></data>
@@ -467,10 +435,6 @@ One rule per line: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\App</
   <data name="Cookies_MiImport"><value>Import...</value></data>
   <data name="Cookies_MiExport"><value>Export...</value></data>
   <data name="Cookies_TextFiles"><value>Text files</value></data>
-  <data name="Cookies_IntelligentScan"><value>✨ Intelligent Scan</value></data>
-  <data name="Cookies_IntelligentScanning"><value>Scanning for authentication and login cookies…</value></data>
-  <data name="Cookies_IntelligentResult"><value>Added {0} login domains to keep list ({1} total detected).</value></data>
-  <data name="Cookies_MiIntelligentScan"><value>✨ Keep Intelligent Auth Domains</value></data>
   <data name="Cleaning_CleanedCookies"><value>Cleaned {0} cookies: {1}</value></data>
 
   <data name="BtnAppMenu.ToolTipService.ToolTip"><value>Settings and more</value></data>
@@ -499,8 +463,22 @@ One rule per line: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\App</
   <data name="SC_Apply"><value>Apply and analyze</value></data>
   <data name="SC_Restore"><value>Previous selection</value></data>
   <data name="SC_Close"><value>Close</value></data>
+  <data name="AppMenuCommands.Text"><value>Command bar</value></data>
+  <data name="PaletteBox.PlaceholderText"><value>Commands, or an entry like firefox to analyze or clean…</value></data>
 
-  <!-- Missing fallback keys added to ensure 100% neutral resource coverage -->
+  <!-- Custom / local strings preserved across upstream sync -->
+  <data name="St_MenuSelectDefaults"><value>Restore default state</value></data>
+  <data name="St_ScanComplete"><value>Analysis complete: {2} to be removed, {0} files and {1} registry items. Nothing has been deleted yet.</value></data>
+  <data name="St_ProcessRunningWarning"><value>{0} is currently running. Close it to clean locked cache files.</value></data>
+  <data name="St_ProcessRunningBadge"><value>In Use</value></data>
+  <data name="Prog_ShellRefreshed"><value>Refreshed Windows Shell icon cache</value></data>
+  <data name="Prog_Truncated"><value>Truncated: {0}</value></data>
+  <data name="BtnApplyPath.Content"><value>Apply</value></data>
+  <data name="BtnWebsite.Content"><value>Website</value></data>
+  <data name="Cookies_IntelligentScan"><value>✨ Intelligent Scan</value></data>
+  <data name="Cookies_IntelligentScanning"><value>Scanning for authentication and login cookies…</value></data>
+  <data name="Cookies_IntelligentResult"><value>Added {0} login domains to keep list ({1} total detected).</value></data>
+  <data name="Cookies_MiIntelligentScan"><value>✨ Keep Intelligent Auth Domains</value></data>
   <data name="BtnPageActions.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Page actions</value></data>
   <data name="BtnSettings.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Settings</value></data>
   <data name="BtnSearchIcon.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Search</value></data>

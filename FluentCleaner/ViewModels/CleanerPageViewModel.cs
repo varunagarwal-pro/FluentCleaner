@@ -477,18 +477,16 @@ public partial class CleanerPageViewModel : ObservableObject
         StatusText = ResourceService.Get("St_ParsingDatabases");
         try
         {
-            var allEntries = new List<CleanerEntry>();
-            foreach (var path in filePaths)
-                allEntries.AddRange(await _parser.ParseFileAsync(path));
+            // First load uses the preload from App; Refresh or another database reads again (parallel)
+            var preload = _preload;
+            _preload = null;
+            var catalogue = preload is { } p && p.Paths.SequenceEqual(filePaths, StringComparer.OrdinalIgnoreCase)
+                ? await p.Read
+                : await ReadCatalogueAsync(filePaths);
 
-            allEntries = allEntries.DistinctBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            TotalDatabaseRules = allEntries.Count;
-            CatalogueCount     = allEntries.Count;
-
-            _loadedEntries = await Task.Run(() => allEntries.Where(_detection.IsInstalled).ToList());
-
-            _loadedEntries.RemoveAll(e => e.IsCustom);
-            _loadedEntries.AddRange(await _customService.LoadEnabledEntriesAsync());
+            TotalDatabaseRules  = catalogue.Total;
+            CatalogueCount      = catalogue.Total;
+            _loadedEntries      = catalogue.Installed;
             TotalInstalledRules = _loadedEntries.Count;
 
             RebuildVisibleCategories();
@@ -496,14 +494,77 @@ public partial class CleanerPageViewModel : ObservableObject
             RefreshFooterMetadata();
             RefreshSystemDriveInfo();
 
-            StatusText = ResourceService.Fmt("St_AnalysisReady", _loadedEntries.Count, allEntries.Count);
+            StatusText = ResourceService.Fmt("St_AnalysisReady", _loadedEntries.Count, catalogue.Total);
             RefreshCategoryState();
         }
         finally
         {
             IsBusy = false;
+            _ready.TrySetResult();
         }
     }
+
+    // --- FluentSeeds (the rest lives in FluentSeedDialog) --------------------
+
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Task Ready => _ready.Task;                                   // first catalogue load is in
+    public IReadOnlyList<CleanerEntry> LoadedEntries => _loadedEntries;
+
+    // replaces the whole selection (saved + visible), one write
+    public void ApplySelection(IEnumerable<string> names)
+    {
+        var set = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        AppSettings.Instance.SelectedEntries = set;
+        AppSettings.Instance.CleanerSelectionInitialized = true;
+        AppSettings.Instance.Save();
+
+        _suppressSave = true;
+        foreach (var entry in Categories.SelectMany(c => c.Entries))
+            entry.IsSelected = set.Contains(entry.Name);
+        _suppressSave = false;
+        PruneUnselectedScanResults();
+        RefreshAllCategoryAndMacroStats();
+    }
+
+    // --- Catalogue read -----------------------------------------------------
+
+    // installed entries + total count in the databases
+    public sealed record Catalogue(List<CleanerEntry> Installed, int Total);
+
+    // Started by App right after the window shows, handed to the first page load.
+    private static (List<string> Paths, Task<Catalogue> Read)? _preload;
+
+    // whatever's switched on. all off = empty cleaner, on purpose, the hint says where to fix it
+    public static List<string> DatabasePaths() => AppSettings.Instance.ResolveDatabasePaths().ToList();
+
+    // reads Winapp2 in the background while the first tab gets built (list was 260 ms late before)
+    public static void StartPreload()
+    {
+        var paths = DatabasePaths();
+        _preload = (paths, ReadCatalogueAsync(paths));
+    }
+
+    // parse, dedupe, installed check, custom entries;no UI, so it can run before the page exists
+    private static Task<Catalogue> ReadCatalogueAsync(IList<string> paths) => Task.Run(async () =>
+    {
+        var parser = new Winapp2Parser();
+        var all = new List<CleanerEntry>();
+        foreach (var path in paths)
+            all.AddRange(await parser.ParseFileAsync(path));
+
+        // Deduplicate entries that appear in multiple databases (by name)
+        all = all.DistinctBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+        // parallel, it's mostly waiting on disk/registry. new detector each time, no stale cache
+        var detection = new DetectionService();
+        var installed = all.AsParallel().AsOrdered().Where(detection.IsInstalled).ToList();
+
+        // Layer the user's custom entries on top (skip IsInstalled)
+        installed.RemoveAll(e => e.IsCustom);
+        installed.AddRange(await new CustomEntryService().LoadEnabledEntriesAsync());
+
+        return new Catalogue(installed, all.Count);
+    });
 
     public async Task RefreshCustomEntriesAsync()
     {
@@ -527,7 +588,6 @@ public partial class CleanerPageViewModel : ObservableObject
         OnPropertyChanged(nameof(ExclusionsBadgeText));
         OnPropertyChanged(nameof(DatabaseBadgeText));
     }
-
     // --- Analyze & Clean ----------------------------------------------------
 
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
@@ -1672,38 +1732,6 @@ public partial class CleanerPageViewModel : ObservableObject
         AppSettings.Instance.SelectedEntries = selected;
         AppSettings.Instance.CleanerSelectionInitialized = true;
         AppSettings.Instance.Save();
-    }
-
-    public static void StartPreload()
-    {
-        // Preload database paths on background thread during app startup
-        _ = Task.Run(() => { _ = AppSettings.Instance.ResolveDatabasePaths().ToList(); });
-    }
-
-    // --- Compatibility with FluentSeed & Upstream Extensions ---
-    public Task Ready => Task.CompletedTask;
-    public IReadOnlyList<CleanerEntry> LoadedEntries => _loadedEntries;
-
-    public static List<string> DatabasePaths()
-    {
-        var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
-        if (paths.Count == 0) paths.Add(Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"));
-        return paths;
-    }
-
-    public void ApplySelection(IEnumerable<string> names)
-    {
-        var set = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        AppSettings.Instance.SelectedEntries = set;
-        AppSettings.Instance.CleanerSelectionInitialized = true;
-        AppSettings.Instance.Save();
-
-        _suppressSave = true;
-        foreach (var entry in Categories.SelectMany(c => c.Entries))
-            entry.IsSelected = set.Contains(entry.Name);
-        _suppressSave = false;
-        PruneUnselectedScanResults();
-        RefreshAllCategoryAndMacroStats();
     }
 }
 

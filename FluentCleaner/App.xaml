@@ -20,9 +20,6 @@
                     <SolidColorBrush x:Key="ShellPanelBrush" Color="#B3FFFFFF" />
                     <SolidColorBrush x:Key="ShellContentBrush" Color="#B3F9F9F9" />
                     <SolidColorBrush x:Key="ShellDetailBrush" Color="#F2FCFCFC" />
-                    <!-- Terminal: solid, never see-through. Light keeps the solid base grey. -->
-                    <SolidColorBrush x:Key="TerminalBrush" Color="#F3F3F3" />
-
                     <SolidColorBrush x:Key="EnterpriseCardBgBrush" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="EnterpriseSubtleCardBgBrush" Color="#F8FAFC" />
                     <SolidColorBrush x:Key="EnterpriseBorderBrush" Color="#E2E8F0" />
@@ -39,9 +36,6 @@
                     <SolidColorBrush x:Key="ShellPanelBrush" Color="#0FFFFFFF" />
                     <SolidColorBrush x:Key="ShellContentBrush" Color="#B3282828" />
                     <SolidColorBrush x:Key="ShellDetailBrush" Color="#F22C2C2C" />
-                    <!-- Windows Terminal's own black (Campbell scheme). -->
-                    <SolidColorBrush x:Key="TerminalBrush" Color="#0C0C0C" />
-
                     <SolidColorBrush x:Key="EnterpriseCardBgBrush" Color="#111827" />
                     <SolidColorBrush x:Key="EnterpriseSubtleCardBgBrush" Color="#162032" />
                     <SolidColorBrush x:Key="EnterpriseBorderBrush" Color="#1E293B" />
@@ -58,8 +52,6 @@
                     <StaticResource x:Key="ShellPanelBrush" ResourceKey="SolidBackgroundFillColorBaseBrush" />
                     <StaticResource x:Key="ShellContentBrush" ResourceKey="SolidBackgroundFillColorBaseBrush" />
                     <StaticResource x:Key="ShellDetailBrush" ResourceKey="SolidBackgroundFillColorBaseBrush" />
-                    <StaticResource x:Key="TerminalBrush" ResourceKey="SolidBackgroundFillColorBaseBrush" />
-
                     <StaticResource x:Key="EnterpriseCardBgBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
                     <StaticResource x:Key="EnterpriseSubtleCardBgBrush" ResourceKey="CardBackgroundFillColorSecondaryBrush" />
                     <StaticResource x:Key="EnterpriseBorderBrush" ResourceKey="CardStrokeColorDefaultBrush" />

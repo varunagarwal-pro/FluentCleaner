@@ -16,15 +16,11 @@
        MAIN WINDOW
   ============================================================ -->
   <data name="NavCleaner.Content"><value>Reiniger</value></data>
-  <data name="NavTerminal.Content"><value>Terminal</value></data>
   <data name="NavCustom.Content"><value>Eigene</value></data>
   <data name="SearchBox.PlaceholderText"><value>Suchen</value></data>
   <!-- Main Window — donation TeachingTip -->
   <data name="DonationBanner.Title"><value>Gefällt dir FluentCleaner?</value></data>
   <data name="DonationBanner.Subtitle"><value>Wenn dir diese App Zeit spart, unterstütze gerne die Weiterentwicklung.</value></data>
-  <data name="Donation_OtherAmount"><value>Anderer Betrag…</value></data>
-  <data name="BtnDonatePayPal.Content"><value>PayPal</value></data>
-  <data name="BtnDonateKoFi.Content"><value>Ko-fi</value></data>
   <data name="BtnDonateLater.Content"><value>Vielleicht später</value></data>
 
   <!-- ============================================================
@@ -52,7 +48,6 @@
   <data name="St_AppPersonal"><value>Von dir</value></data>
   <data name="St_AppRemoved"><value>Entfernt</value></data>
   <data name="St_AppsAllLevels"><value>Alle Einstufungen</value></data>
-  <data name="St_AppsFound"><value>{0} Apps aufgelistet.</value></data>
   <data name="St_AppsRemoved"><value>{0} deinstalliert.</value></data>
   <data name="St_AppsStarted"><value>{0} haben ein Deinstallationsfenster offen gelassen.</value></data>
   <data name="St_AppsFailedList"><value>Fehlgeschlagen: {0}</value></data>
@@ -115,7 +110,6 @@
   <data name="BtnTweaksApply.Content"><value>Auswahl anwenden</value></data>
   <data name="St_TweakApply"><value>Anwenden</value></data>
   <data name="St_TweakReset"><value>Zurücksetzen</value></data>
-  <data name="St_TweaksChecked"><value>{0} Einstellungen geprüft.</value></data>
   <data name="St_TweaksScanFailed"><value>Der Katalog konnte nicht geprüft werden</value></data>
   <data name="St_TweaksApplied"><value>{0} angewendet, {1} zurückgesetzt.</value></data>
   <data name="St_TweaksPartly"><value>{0} angewendet, {1} zurückgesetzt, {2} fehlgeschlagen.</value></data>
@@ -163,7 +157,6 @@
   <data name="BtnRunCleaner.Content"><value>Bereinigen</value></data>
 
   <data name="St_MenuSelectAll"><value>Alle auswählen</value></data>
-  <data name="St_MenuSelectNone"><value>Keine auswählen</value></data>
   <data name="St_MenuRefresh"><value>Aktualisieren</value></data>
 
 
@@ -203,7 +196,8 @@
   <data name="St_Loading"><value>Lade Winapp2.ini...</value></data>
 
   <!-- Cleaner Page — Statusleiste (wird im Code aus diesen Teilen gebaut) -->
-  <data name="St_StatusSelected"><value>{0} von {1} ausgewählt</value></data>  <data name="St_DetailMore"><value>… und {0:N0} weitere</value></data>
+  <data name="St_StatusSelected"><value>{0} von {1} ausgewählt</value></data>
+    <data name="St_DetailMore"><value>… und {0:N0} weitere</value></data>
 
   <data name="St_ParsingDatabases"><value>Datenbanken werden geladen...</value></data>
   <data name="St_AnalysisReady"><value>Analyse bereit — {0} Apps in {1} Einträgen gefunden.</value></data>
@@ -236,7 +230,6 @@
   <data name="SettingsTitle.Text"><value>Einstellungen</value></data>
 
   <!-- Settings Page — Fortschritt beim Datenbank-Download -->
-  <data name="LblDownloading.Text"><value>Wird heruntergeladen…</value></data>
   <!-- Settings Page — donation InfoBar -->
   <data name="DonationBar.Title"><value>FluentCleaner unterstützen</value></data>
   <data name="DonationBar.Message"><value>Kostenlos, ohne Werbung, ohne Pro-Version. Wenn dir FluentCleaner ein paar GB gespart hat, hält ein kleines Trinkgeld es am Laufen.</value></data>
@@ -260,7 +253,6 @@
   <data name="PluginDescTweaks"><value>Windows-Einstellungen umschalten und wieder zurück</value></data>
   <data name="PluginDescApps"><value>Wirf raus, was Windows mitgebracht hat</value></data>
   <data name="PluginDescCookies"><value>Bleib eingeloggt, wo es zählt, der Rest fliegt</value></data>
-  <data name="PluginDescTerminal"><value>Der Cleaner, getippt statt geklickt</value></data>
   <data name="PluginDescCustom"><value>Eigene Regeln für alles, was Winapp2 nicht kennt</value></data>
   <data name="LblPluginsDesc.Text"><value>Bestimme, was das +-Menü anbietet. Ein ausgeschaltetes Plugin wird gar nicht erst geladen. Schon offene Tabs bleiben, bis du sie schließt.</value></data>
   <data name="LblLanguage.Text"><value>Sprache</value></data>
@@ -402,24 +394,6 @@ Eine Regel pro Zeile: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\Ap
   <!-- ============================================================
        TERMINAL / CLI
   ============================================================ -->
-  <data name="TerminalPlaceholder.PlaceholderText"><value>clean firefox  ·  analyze chrome  ·  help</value></data>
-  <data name="CLI_Welcome"><value>FluentCleaner Terminal online.</value></data>
-  <data name="CLI_Databases"><value>Datenbanken: {0} aktiv — {1} erkannte Einträge</value></data>
-  <data name="CLI_HelpHint"><value>Tippe 'help' für Befehle.</value></data>
-  <data name="CLI_Version"><value>  FluentCleaner {0}</value></data>
-  <data name="CLI_UnknownCommand"><value>  Unbekannter Befehl '{0}'. Tippe 'help'.</value></data>
-  <data name="CLI_NoDrives"><value>  Keine Laufwerke gefunden.</value></data>
-  <data name="CLI_ThemeUsage"><value>  Verwendung: theme dark | light | system</value></data>
-  <data name="CLI_ThemeSet"><value>  Design auf '{0}' gesetzt.</value></data>
-  <data name="CLI_NoMatch"><value>  Keine Einträge für '{0}' gefunden.</value></data>
-  <data name="CLI_CleanEntry"><value>  {0}: {1} Einträge · {2}</value></data>
-  <data name="CLI_CleanDone"><value>  Fertig — {0} Einträge entfernt · {1} freigegeben.</value></data>
-  <data name="CLI_NothingToClean"><value>  Nichts zu bereinigen.</value></data>
-  <data name="CLI_AnalyzeEntry"><value>  {0}: {1} Dateien · {2} Registrierung · {3}</value></data>
-  <data name="CLI_AnalyzeTotal"><value>  Gesamt: {0} gefunden.</value></data>
-  <data name="CLI_NothingFound"><value>  Nichts gefunden.</value></data>
-  <data name="CLI_ListEntries"><value>  — {0} Einträge.</value></data>
-  <data name="CLI_ListCategories"><value>  — {0} Kategorien.</value></data>
 
   <!-- Settings-Navigation / Cookie Manager -->
   <data name="SettingsNavGeneral.Content"><value>Allgemein</value></data>
@@ -477,4 +451,6 @@ Eine Regel pro Zeile: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\Ap
   <data name="SC_Apply"><value>Übernehmen und analysieren</value></data>
   <data name="SC_Restore"><value>Vorherige Auswahl</value></data>
   <data name="SC_Close"><value>Schließen</value></data>
+  <data name="AppMenuCommands.Text"><value>Befehlsleiste</value></data>
+  <data name="PaletteBox.PlaceholderText"><value>Befehle oder ein Eintrag wie firefox zum Analysieren/Reinigen…</value></data>
 </root>

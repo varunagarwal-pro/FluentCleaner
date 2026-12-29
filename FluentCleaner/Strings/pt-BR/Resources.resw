@@ -17,15 +17,6 @@
     <resheader name="version">2.0</resheader>
     <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
     <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
-    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
-    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
-    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
-        <value>[base64 mime encoded serialized .NET Framework object]</value>
-    </data>
-    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
-        <comment>This is a comment</comment>
-    </data>
                 
     There are any number of "resheader" rows that contain simple 
     name/value pairs.
@@ -116,16 +107,12 @@
   <data name="LblTranslatorCredit"><value>Maison da Silva · maisondasilva.com.br</value></data>
   <!-- translation updated by igorruckert -->
   <data name="NavCleaner.Content"><value>Limpeza</value></data>
-  <data name="NavTerminal.Content"><value>Terminal</value></data>
   <data name="NavCustom.Content"><value>Personalizado</value></data>
   <data name="SearchBox.PlaceholderText"><value>Pesquisar</value></data>
   <data name="BtnNewTab.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Nova aba</value></data>
   <data name="BtnDetailClose.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip"><value>Fechar</value></data>
   <data name="DonationBanner.Title"><value>Gostando do FluentCleaner?</value></data>
   <data name="DonationBanner.Subtitle"><value>Se este aplicativo está lhe ajudando, apoie o seu desenvolvimento.</value></data>
-  <data name="Donation_OtherAmount"><value>Outro valor…</value></data>
-  <data name="BtnDonatePayPal.Content"><value>PayPal</value></data>
-  <data name="BtnDonateKoFi.Content"><value>Ko-fi</value></data>
   <data name="BtnDonateLater.Content"><value>Depois</value></data>
   <data name="CleanerHint.Text"><value>Nenhuma entrada carregada. Ative um banco de dados em “Banco de dados”, lá embaixo.</value></data>
   <data name="NavApps.Content"><value>Aplicativos</value></data>
@@ -145,7 +132,6 @@
   <data name="St_AppPersonal"><value>Seu</value></data>
   <data name="St_AppRemoved"><value>Removido</value></data>
   <data name="St_AppsAllLevels"><value>Todas as avaliações</value></data>
-  <data name="St_AppsFound"><value>{0} aplicativos listados.</value></data>
   <data name="St_AppsRemoved"><value>{0} desinstalado.</value></data>
   <data name="St_AppsStarted"><value>{0} deixou a janela do desinstalador aberta.</value></data>
   <data name="St_AppsFailedList"><value>Falhou: {0}</value></data>
@@ -199,7 +185,6 @@
   <data name="BtnTweaksApply.Content"><value>Aplicar selecionados</value></data>
   <data name="St_TweakApply"><value>Aplicar</value></data>
   <data name="St_TweakReset"><value>Redefinir</value></data>
-  <data name="St_TweaksChecked"><value>{0} configurações verificadas.</value></data>
   <data name="St_TweaksScanFailed"><value>Não foi possível verificar o catálogo</value></data>
   <data name="St_TweaksApplied"><value>{0} aplicados, {1} redefinidos.</value></data>
   <data name="St_TweaksPartly"><value>{0} aplicados, {1} redefinidos, {2} com falha.</value></data>
@@ -239,7 +224,6 @@
   <data name="BtnCancel.Content"><value>Cancelar</value></data>
   <data name="BtnRunCleaner.Content"><value>Executar limpeza</value></data>
   <data name="St_MenuSelectAll"><value>Selecionar tudo</value></data>
-  <data name="St_MenuSelectNone"><value>Selecionar nenhum</value></data>
   <data name="St_MenuRefresh"><value>Atualizar</value></data>
   <data name="SuffixFiles"><value>arquivos</value></data>
   <data name="SuffixRegistry"><value>registro</value></data>
@@ -299,7 +283,6 @@
   <data name="Prog_Deleted"><value>Excluído: {0}</value></data>
   <data name="Prog_Registry"><value>Registro: {0}</value></data>
   <data name="SettingsTitle.Text"><value>Configurações</value></data>
-  <data name="LblDownloading.Text"><value>Baixando</value></data>
   <data name="DonationBar.Title"><value>O FluentCleaner está se tornando código aberto.</value></data>
   <data name="DonationBar.Message"><value>Trabalho muito nisso - se isso ajuda você e tem vontade de agradecer, uma doação ajudaria bastante.</value></data>
   <data name="SectionAppearance.Text"><value>Aparência</value></data>
@@ -322,7 +305,6 @@
   <data name="PluginDescTweaks"><value>Configurações do Windows que você possam ser alteradas e revertidas</value></data>
   <data name="PluginDescApps"><value>Remoção de aplicativos que acompanham o Windows</value></data>
   <data name="PluginDescCookies"><value>Fica conectado onde for importante e limpa o resto</value></data>
-  <data name="PluginDescTerminal"><value>O limpador, digitado em vez de clicado</value></data>
   <data name="PluginDescCustom"><value>Suas próprias regras para coisas que o Winapp2 não conhece</value></data>
   <data name="LblPluginsDesc.Text"><value>Escolha o que o menu + oferece. Um plugin que você desativou não é carregado. As abas que já estão abertas permanecem até você fechá-las.</value></data>
   <data name="LblLanguage.Text"><value>Idioma</value></data>
@@ -446,24 +428,6 @@
   <data name="AI_NoResponse"><value>Nenhuma resposta recebida.</value></data>
   <data name="AI_NetworkError"><value>Não foi possível acessar a API Groq: {0}</value></data>
   <data name="AI_NoKeyShort"><value>Nenhuma chave API configurada — vá para Configurações → Explicações da IA.</value></data>
-  <data name="TerminalPlaceholder.PlaceholderText"><value>limpar Firefox  ·  analisar Chrome  ·  ajuda</value></data>
-  <data name="CLI_Welcome"><value>Terminal FluentCleaner online.</value></data>
-  <data name="CLI_Databases"><value>Bancos de dados: {0} ativo — {1} entradas detectadas</value></data>
-  <data name="CLI_HelpHint"><value>Digite &apos;help&apos; para comandos.</value></data>
-  <data name="CLI_Version"><value>  FluentCleaner {0}</value></data>
-  <data name="CLI_UnknownCommand"><value>  Comando desconhecido &apos;{0}&apos;. Digite &apos;help&apos;.</value></data>
-  <data name="CLI_NoDrives"><value>  Nenhuma unidade encontrada.</value></data>
-  <data name="CLI_ThemeUsage"><value>  Uso: theme dark | light | system</value></data>
-  <data name="CLI_ThemeSet"><value>  Tema definido para &apos;{0}&apos;.</value></data>
-  <data name="CLI_NoMatch"><value>  Nenhuma entrada correspondente &apos;{0}&apos;.</value></data>
-  <data name="CLI_CleanEntry"><value>  {0}: {1} itens · {2}</value></data>
-  <data name="CLI_CleanDone"><value>  Concluído — {0} itens removidos · {1} de espaço liberado.</value></data>
-  <data name="CLI_NothingToClean"><value>  Nada para limpar.</value></data>
-  <data name="CLI_AnalyzeEntry"><value>  {0}: {1} arquivos · {2} registro · {3}</value></data>
-  <data name="CLI_AnalyzeTotal"><value>  Total: {0} encontrados.</value></data>
-  <data name="CLI_NothingFound"><value>  Nada encontrado.</value></data>
-  <data name="CLI_ListEntries"><value>  — {0} entradas.</value></data>
-  <data name="CLI_ListCategories"><value>  — {0} categorias.</value></data>
   <data name="SettingsNavGeneral.Content"><value>Geral</value></data>
   <data name="SettingsNavCookies.Content"><value>Cookies</value></data>
   <data name="SettingsNavExclusions.Content"><value>Exclusões</value></data>
@@ -515,4 +479,6 @@
   <data name="SC_Apply"><value>Aplicar e analisar</value></data>
   <data name="SC_Restore"><value>Seleção anterior</value></data>
   <data name="SC_Close"><value>Fechar</value></data>
+  <data name="AppMenuCommands.Text"><value>Barra de comandos</value></data>
+  <data name="PaletteBox.PlaceholderText"><value>Comandos ou uma entrada como firefox para analisar ou limpar…</value></data>
 </root>

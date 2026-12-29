@@ -160,6 +160,27 @@ public sealed partial class MainWindow : Window
         else AddTab(PluginCatalog.Settings);
     }
 
+    // --- Command bar (Ctrl+K) --------------------------------------------------
+
+    // only the window's own commands live here. the bar is Views/CommandPalette, the page in front and settings add their own lines
+    private void Palette_Click(object sender, RoutedEventArgs e)
+    {
+        var commands = PluginCatalog.Visible.Select(k => new PaletteItem(k.Glyph, PluginCatalog.Label(k), "", () => AddTab(k))).ToList();
+        if (ActivePage is IRefreshablePage page) commands.Add(new("", ResourceService.Get("St_MenuRefresh"), "F5", page.Refresh));
+        if (ActivePage is ISearchablePage) commands.Add(new("", AppMenuSearch.Text, "Ctrl+F", () => Search_Click(this, new())));
+        commands.Add(new("", ResourceService.Get("AppMenuSettings/Text"), "", () => Settings_Click(this, new())));
+        commands.Add(new("", "Website", "", () => Website_Click(this, new())));
+        commands.Add(new("", ResourceService.Get("AppMenuUpdates/Text"), "", () => CheckUpdates_Click(this, new())));
+        Palette.Show(Tabs, commands, ActivePage as IPaletteSource, new SettingsPage.PaletteCommands(OpenSettingsAt));
+    }
+
+    // settings tab up front (opened or picked), then the section
+    private void OpenSettingsAt(string section)
+    {
+        Settings_Click(this, new());
+        (ActivePage as SettingsPage)?.ShowSection(section);
+    }
+
     // --- App menu (∨) -----------------------------------------------------------
 
     private async void GitHub_Click(object sender, RoutedEventArgs e)
@@ -188,6 +209,14 @@ public sealed partial class MainWindow : Window
         for (int i = 0; i < _pageActionCount; i++)
             AppMenu.Items.RemoveAt(0);
         _pageActionCount = 0;
+
+        // every page that can reload gets Refresh, no page has to add it itself
+        if (ActivePage is IRefreshablePage refreshable)
+        {
+            var refresh = new MenuFlyoutItem { Text = ResourceService.Get("St_MenuRefresh") };
+            refresh.Click += (_, _) => refreshable.Refresh();
+            AppMenu.Items.Insert(_pageActionCount++, refresh);
+        }
 
         if (ActivePage is IPageActions provider)
         {

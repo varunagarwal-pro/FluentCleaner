@@ -2,7 +2,6 @@ using FluentCleaner.Plugins.Apps;
 using FluentCleaner.Plugins.Cookies;
 using FluentCleaner.Plugins.Custom;
 using FluentCleaner.Plugins.Startup;
-using FluentCleaner.Plugins.Terminal;
 using FluentCleaner.Plugins.Tweaks;
 using FluentCleaner.Views;
 
@@ -28,7 +27,6 @@ public static class PluginCatalog
         new(typeof(AppsPage),     "", "NavApps/Content",     "Apps"),
         new(typeof(CookiesPage),  "", "SettingsNavCookies/Content", "Cookies"),
         new(typeof(StartupPage),  "", "NavStartup/Content",  "Startup"),
-        new(typeof(TerminalPage), "", "NavTerminal/Content", "Terminal"),
         new(typeof(CustomPage),   "", "NavCustom/Content",   "Custom"),
     ];
 
