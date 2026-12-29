@@ -16,6 +16,7 @@ using WinRT.Interop;
 
 namespace FluentCleaner.Views;
 
+/// <summary>Cleaner page: entry tree on the left, results on the right, one footer.</summary>
 public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, IRefreshablePage, IPaletteSource
 {
     public CleanerPageViewModel ViewModel { get; } = new();
@@ -195,6 +196,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
 
     // the count in the status bar is a link, links have no Flyout of their own
     private void Menu_Click(object sender, RoutedEventArgs e) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
+
 
     // --- IPageActions ----------------------------------------------------------
     public void BuildActions(MenuFlyout flyout)

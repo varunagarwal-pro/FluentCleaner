@@ -1,3 +1,4 @@
+using FluentCleaner.Services;
 using FluentCleaner.ViewModels;
 using FluentCleaner.Views.Settings;
 using Microsoft.UI.Xaml;
@@ -86,11 +87,4 @@ public sealed partial class SettingsPage : Page
             }
         }
     }
-
-    // --- Donation banner --------------------------------------------------
-
-    private void DonationBanner_Dismiss(object sender, RoutedEventArgs e) =>
-        DonationBanner.IsOpen = false;
-
-    private async void Link_Donate(object sender, RoutedEventArgs e) => await AppLinks.OpenAsync(AppLinks.Donate);
 }
