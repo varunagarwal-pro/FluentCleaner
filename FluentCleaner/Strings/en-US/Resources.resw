@@ -218,8 +218,8 @@
   <data name="St_ScanCompleteDetail"><value>{0} files · {1} registry items · nothing deleted yet</value></data>
   <data name="St_ScanCancelled"><value>Scan cancelled.</value></data>
   <data name="St_Cleaning"><value>Cleaning...</value></data>
-  <data name="St_CleanDone"><value>Cleaning complete — {1} skipped (files in use)</value></data>
-  <data name="St_CleanDoneSimple"><value>Cleaning complete — {0} items removed</value></data>
+  <data name="St_CleanDone"><value>Cleaning complete — {0} freed, {1} skipped (files in use)</value></data>
+  <data name="St_CleanDoneSimple"><value>Cleaning complete — {0} items removed · {1} freed</value></data>
   <data name="St_CleanCancelledBytes"><value>Clean cancelled — {0} freed so far.</value></data>
   <data name="St_CleanCancelled"><value>Clean cancelled.</value></data>
   <data name="St_EntryScanned"><value>{0}: {1} files, {2} registry items</value></data>
@@ -245,7 +245,7 @@
   <!-- Settings Page — database download progress -->
   <!-- Settings Page — donation InfoBar -->
   <data name="DonationBar.Title"><value>Support FluentCleaner</value></data>
-  <data name="DonationBar.Message"><value>Free, no ads, no Pro version. If FluentCleaner saved you a few GB, a tip keeps it going.</value></data>
+  <data name="DonationBar.Message"><value>Choose an amount and currency for PayPal, or support the project through Ko-fi.</value></data>
   <data name="SectionAppearance.Text"><value>Appearance</value></data>
   <data name="LblTheme.Text"><value>App theme</value></data>
   <data name="LblThemeDesc.Text"><value>Choose how FluentCleaner looks on your device.</value></data>
@@ -321,7 +321,7 @@ One rule per line: PATH|C:\Temp · FILE|C:\Logs|*.log · REG|HKCU\Software\App</
   <data name="SectionAbout.Text"><value>About</value></data>
   <data name="LblCopyright.Text"><value>© 2026 A Belim app creation</value></data>
   <!-- (LblTranslatorCredit is defined at the top of this file) -->
-  <data name="BtnGitHub.Content"><value>Website</value></data>
+  <data name="BtnGitHub.Content"><value>GitHub</value></data>
   <data name="BtnReportIssue.Content"><value>Report an issue</value></data>
   <data name="BtnFAQ.Content"><value>FAQ</value></data>
   <data name="LblInsiderBadge.Text"><value>INSIDER</value></data>

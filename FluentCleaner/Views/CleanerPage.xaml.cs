@@ -8,13 +8,6 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Controls.Primitives;
-<<<<<<< HEAD
-
-namespace FluentCleaner.Views;
-
-/// <summary>Cleaner page: entry tree on the left, results on the right, one footer.</summary>
-public sealed partial class CleanerPage : Page, ISearchablePage, IRefreshablePage, IPaletteSource
-=======
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
@@ -23,8 +16,8 @@ using WinRT.Interop;
 
 namespace FluentCleaner.Views;
 
-public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
->>>>>>> 6b89aeb (custom: re-baseline onto upstream-mirror d24cec7 (sync 90454c8 969c7b6 d24cec7))
+/// <summary>Cleaner page: entry tree on the left, results on the right, one footer.</summary>
+public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, IRefreshablePage, IPaletteSource
 {
     public CleanerPageViewModel ViewModel { get; } = new();
 
@@ -143,12 +136,6 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
         }
     }
 
-<<<<<<< HEAD
-    private async void WhatsNew_Click(object sender, RoutedEventArgs e)
-    {
-        UpdateNotice.IsOpen = false;
-        await AppLinks.OpenAsync(AppLinks.LatestRelease);
-=======
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
@@ -158,7 +145,6 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
             ViewModel.RefreshFooterMetadata();
             ViewModel.RefreshSystemDriveInfo();
         }
->>>>>>> 6b89aeb (custom: re-baseline onto upstream-mirror d24cec7 (sync 90454c8 969c7b6 d24cec7))
     }
 
     // --- Keyboard Accelerators ------------------------------------------------
@@ -192,14 +178,6 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
     // the count in the status bar is a link, links have no Flyout of their own
     private void Menu_Click(object sender, RoutedEventArgs e) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
 
-    // --- IPageActions ----------------------------------------------------------
-    public void BuildActions(MenuFlyout flyout)
-    {
-<<<<<<< HEAD
-        (Application.Current as App)?.MainWindow?.ClearSearch();
-        await FluentSeedDialog.OpenAsync(ViewModel, XamlRoot, ActualTheme);
-    }
-
     // F5 and Refresh in the app menu. CanExecute keeps a second load from starting while one runs
     public void Refresh()
     {
@@ -207,15 +185,10 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions
             ViewModel.RefreshCommand.Execute(null);
     }
 
-    // --- Sorting -------------------------------------------------------------
-
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    // --- IPageActions ----------------------------------------------------------
+    public void BuildActions(MenuFlyout flyout)
     {
-        // a new scan sorts biggest first again, so the arrow goes back to Size
-        if (e.PropertyName == nameof(ViewModel.IsBusy) && ViewModel.IsBusy)
-=======
         void Add(string label, Action action)
->>>>>>> 6b89aeb (custom: re-baseline onto upstream-mirror d24cec7 (sync 90454c8 969c7b6 d24cec7))
         {
             var item = new MenuFlyoutItem { Text = label };
             item.Click += (_, _) => action();
