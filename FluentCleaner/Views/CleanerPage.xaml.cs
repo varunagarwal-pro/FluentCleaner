@@ -20,6 +20,7 @@ namespace FluentCleaner.Views;
 public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, IRefreshablePage, IPaletteSource
 {
     public CleanerPageViewModel ViewModel { get; } = new();
+    public DatabasesViewModel Databases { get; } = new();   // the "Database" link down in the footer and its dialog
 
     private bool _loaded;
     private bool _isDraggingSplitter;
@@ -38,9 +39,8 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
             LeftPaneColumn.Width = new GridLength(savedWidth);
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         ViewModel.Categories.CollectionChanged += OnCategoriesChanged;
-        DatabasesLink.Changed += () => ViewModel.RefreshCommand.Execute(null);
+        Databases.Changed += Refresh;   // flipped a switch, updated, installed a pack? fresh rules right here, same as F5
 
         UpdateStatusBar();
         Loaded += async (_, _) =>
@@ -60,6 +60,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
                 var paths = AppSettings.Instance.ResolveDatabasePaths().ToList();
                 if (paths.Count == 0) paths.Add(System.IO.Path.Combine(AppContext.BaseDirectory, "Winapp2.ini"));
                 await ViewModel.LoadWinapp2Async(paths);
+                Databases.Refresh();  // the link's dot and tooltip, after the cleaner is up
             }
             catch (Exception ex)
             {
@@ -85,6 +86,24 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
             if (Application.Current is App app && app.MainWindow is { } mainWin)
                 mainWin.Activated -= MainWindow_Activated;
         };
+    }
+
+    private void Databases_Click(object sender, RoutedEventArgs e) => OpenDatabases();
+
+    // the palette opens it too. a second dialog on top isn't allowed, that one just doesn't open
+    private async void OpenDatabases()
+    {
+        Databases.Refresh();
+        try { await new DatabasesDialog(Databases) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme }.ShowAsync(); }
+        catch { }
+        Databases.Refresh();   // the dot, if Winapp2 got updated in there
+    }
+
+    // F5 and Refresh in the app menu. CanExecute keeps a second load from starting while one runs
+    public void Refresh()
+    {
+        if (ViewModel.RefreshCommand.CanExecute(null))
+            ViewModel.RefreshCommand.Execute(null);
     }
 
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
@@ -178,12 +197,6 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
     // the count in the status bar is a link, links have no Flyout of their own
     private void Menu_Click(object sender, RoutedEventArgs e) => FlyoutBase.ShowAttachedFlyout((FrameworkElement)sender);
 
-    // F5 and Refresh in the app menu. CanExecute keeps a second load from starting while one runs
-    public void Refresh()
-    {
-        if (ViewModel.RefreshCommand.CanExecute(null))
-            ViewModel.RefreshCommand.Execute(null);
-    }
 
     // --- IPageActions ----------------------------------------------------------
     public void BuildActions(MenuFlyout flyout)
@@ -485,12 +498,19 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
         catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
-    //the command bar (Ctrl+K): Database, and from two letters on the entries that match
+    //the command palette (Ctrl+K): Database, the two buttons, admin, and from two letters on the entries that match
     // all loaded entries, not just what a search left in the tree. analyze or clean each, same road as the right-click menu
     public IEnumerable<PaletteItem> CommandsFor(string text)
     {
         var database = ResourceService.Get("SectionDatabase/Text");
-        if (database.Contains(text, StringComparison.CurrentCultureIgnoreCase)) yield return new("", database, "", DatabasesLink.Open);
+        if (database.Contains(text, StringComparison.CurrentCultureIgnoreCase)) yield return new("", database, "", OpenDatabases);
+        // Analyze and Run Cleaner like the buttons down right, only when they'd work. admin like the run header offers it
+        var analyze = ResourceService.Get("BtnAnalyze/Content");
+        if (ViewModel.AnalyzeCommand.CanExecute(null) && analyze.Contains(text, StringComparison.CurrentCultureIgnoreCase)) yield return new("", analyze, "", () => ViewModel.AnalyzeCommand.Execute(null));
+        var run = ResourceService.Get("BtnRunCleaner/Content");
+        if (ViewModel.CanRunCleaner && run.Contains(text, StringComparison.CurrentCultureIgnoreCase)) yield return new("", run, "", () => RunCleaner_Click(this, new()));
+        var admin = ResourceService.Get("BtnRestartElevated/Text");
+        if (!WinSysCleaner.IsElevated && !AppPaths.IsPackaged && admin.Contains(text, StringComparison.CurrentCultureIgnoreCase)) yield return new("", admin, "", () => RestartElevated_Click(this, new()));
         if (text.Length < 2) yield break;
 
         // whole categories first, folder icon so they don't pass for an entry. only the ticked ones get analyzed or cleaned
@@ -578,7 +598,7 @@ public sealed partial class CleanerPage : Page, ISearchablePage, IPageActions, I
         catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
-    // the ticked ones in the category, after the same browser check and warnings. right-click and command bar both go here
+    // the ticked ones in the category, after the same browser check and warnings. right-click and command palette both go here
     private async Task CleanCategoryAsync(CleanerCategoryViewModel vm)
     {
         if (!await CheckRunningBrowsersAsync(vm.Entries.Where(entry => entry.IsSelected).ToList())) return;

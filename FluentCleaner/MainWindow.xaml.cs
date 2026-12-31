@@ -6,7 +6,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Media.Imaging;
 using PageKind = FluentCleaner.Services.PluginCatalog.PageKind;
 
 namespace FluentCleaner;
@@ -90,10 +89,8 @@ public sealed partial class MainWindow : Window
     // also knows tabs whose page isn't built yet
     private static Type? PageTypeOf(Frame? frame) => frame?.SourcePageType ?? (frame?.Tag as PageKind)?.PageType;
 
-    // Coloured image where set, like Explorer's tabs; otherwise the mono glyph
-    private static IconSource Icon(PageKind kind) => kind.Image is { } uri
-        ? new ImageIconSource { ImageSource = new BitmapImage(new Uri(uri)) }
-        : new FontIconSource { Glyph = kind.Glyph };
+    // every tab its glyph. the app icon sits on the menu button, once is enough
+    private static IconSource Icon(PageKind kind) => new FontIconSource { Glyph = kind.Glyph };
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -160,16 +157,15 @@ public sealed partial class MainWindow : Window
         else AddTab(PluginCatalog.Settings);
     }
 
-    // --- Command bar (Ctrl+K) --------------------------------------------------
+    // --- Command palette (Ctrl+K) ----------------------------------------------
 
-    // only the window's own commands live here. the bar is Views/CommandPalette, the page in front and settings add their own lines
+    // only the window's own commands live here. the palette is Views/CommandPalette, the page in front and settings add their own lines
     private void Palette_Click(object sender, RoutedEventArgs e)
     {
         var commands = PluginCatalog.Visible.Select(k => new PaletteItem(k.Glyph, PluginCatalog.Label(k), "", () => AddTab(k))).ToList();
         if (ActivePage is IRefreshablePage page) commands.Add(new("", ResourceService.Get("St_MenuRefresh"), "F5", page.Refresh));
         if (ActivePage is ISearchablePage) commands.Add(new("", AppMenuSearch.Text, "Ctrl+F", () => Search_Click(this, new())));
         commands.Add(new("", ResourceService.Get("AppMenuSettings/Text"), "", () => Settings_Click(this, new())));
-        commands.Add(new("", "Website", "", () => Website_Click(this, new())));
         commands.Add(new("", ResourceService.Get("AppMenuUpdates/Text"), "", () => CheckUpdates_Click(this, new())));
         Palette.Show(Tabs, commands, ActivePage as IPaletteSource, new SettingsPage.PaletteCommands(OpenSettingsAt));
     }
@@ -272,7 +268,6 @@ public sealed partial class MainWindow : Window
     private void UpdateSearchIndicator()
     {
         bool active = !string.IsNullOrEmpty(SearchBox.Text);
-        MenuGlyph.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
         MenuGlyphActive.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
     }
 

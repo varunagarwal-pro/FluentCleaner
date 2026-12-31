@@ -658,15 +658,16 @@ public class CleaningService(ICleanerHost host)
         // excluded = stays, empty or not. the folder itself and everything under it
         bool Kept(string dir) => exclusions.Any(r => (dir.TrimEnd('\\') + "\\").StartsWith(r.DirPrefix, StringComparison.OrdinalIgnoreCase));
         // deepest first, and never through a link, same as the file walk
-        IEnumerable<string> Dirs(string dir) => Directory.GetDirectories(dir)
-            .Where(d => (File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0)
-            .SelectMany(d => Dirs(d).Append(d));
+        IEnumerable<string> Dirs(string dir) => new DirectoryInfo(dir).EnumerateDirectories()
+            .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0)
+            .SelectMany(d => Dirs(d.FullName).Append(d.FullName));
         try
         {
             foreach (var sub in Dirs(path).ToList())
             {
-                if (!IsProtectedRootDirectory(sub) && Directory.GetFileSystemEntries(sub).Length == 0 && !Kept(sub))     // subfolders, deepest first
-                    Directory.Delete(sub);
+                // one folder in use (some app works in there) used to stop the whole tree, now it's just skipped
+                try { if (!IsProtectedRootDirectory(sub) && Directory.GetFileSystemEntries(sub).Length == 0 && !Kept(sub)) Directory.Delete(sub); }   // subfolders, deepest first
+                catch { }
             }
 
             //Delete the root folder itself if it's now empty and not a protected base/env directory
